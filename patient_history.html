@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OralSense — Patient History</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --blue-deep:#0a2463; --blue-mid:#1e5fa8; --blue-light:#3a86d4;
+    --blue-pale:#ddeeff; --blue-bg:#f0f6ff; --white:#ffffff;
+    --gray-50:#f8fafc; --gray-100:#eef2f7; --gray-200:#d8e2ef;
+    --gray-400:#8fa3be; --gray-600:#4a6080; --gray-700:#334d6e; --gray-800:#1e3050;
+    --green:#0d9e6e; --amber:#d97706; --orange:#ea6a1a; --red:#c0392b;
+    --shadow-sm:0 1px 3px rgba(10,36,99,0.08); --shadow-md:0 4px 16px rgba(10,36,99,0.10);
+    --radius:10px; --radius-lg:16px;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--blue-bg);color:var(--gray-800);min-height:100vh}
+
+  @media print {
+    header,.patient-selector,.back-btn,.export-btn,.search-row,.pdf-btn{display:none!important}
+    body{background:white!important}
+    .history-panel{display:block!important}
+    .card{box-shadow:none!important;border:1px solid #ddd!important;break-inside:avoid}
+    .patient-banner{background:#0a2463!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    main{padding:0!important}
+  }
+
+  header{background:var(--white);border-bottom:1px solid var(--gray-200);padding:0 40px;height:64px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow-sm);position:sticky;top:0;z-index:100}
+  .logo{display:flex;align-items:center;gap:12px}
+  .logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--blue-mid),var(--blue-deep));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+  .logo-name{font-family:'DM Serif Display',serif;font-size:20px;color:var(--blue-deep)}
+  .logo-sub{font-size:10px;color:var(--gray-400);letter-spacing:0.8px;text-transform:uppercase;margin-top:2px}
+  .header-actions{display:flex;gap:10px;align-items:center}
+  .back-btn{padding:8px 18px;background:var(--blue-pale);color:var(--blue-mid);border:1px solid #b8d4f0;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;text-decoration:none;display:flex;align-items:center;gap:6px}
+  .back-btn:hover{background:var(--blue-mid);color:white}
+
+  main{max-width:1280px;margin:0 auto;padding:32px 40px}
+
+  .patient-selector{background:var(--white);border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:24px;margin-bottom:24px;box-shadow:var(--shadow-sm)}
+  .selector-title{font-size:11px;font-weight:700;color:var(--gray-600);text-transform:uppercase;letter-spacing:0.9px;margin-bottom:14px}
+  .search-row{display:flex;gap:12px;margin-bottom:16px}
+  .search-input{flex:1;padding:10px 14px;border:1px solid var(--gray-200);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--gray-800);background:var(--gray-50);outline:none}
+  .search-input:focus{border-color:var(--blue-light);background:white}
+  .patient-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;max-height:200px;overflow-y:auto}
+  .patient-card{padding:12px 14px;border:1px solid var(--gray-200);border-radius:var(--radius);cursor:pointer;transition:all 0.15s;background:var(--gray-50)}
+  .patient-card:hover{border-color:var(--blue-light);background:var(--blue-pale)}
+  .patient-card.selected{border-color:var(--blue-mid);background:var(--blue-pale)}
+  .pc-id{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gray-400);margin-bottom:3px}
+  .pc-name{font-size:13px;font-weight:600;color:var(--gray-800);margin-bottom:4px}
+  .pc-meta{font-size:11px;color:var(--gray-400);display:flex;justify-content:space-between}
+  .risk-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+
+  .spinner{display:none;text-align:center;padding:40px}
+  .spinner.show{display:block}
+  .spinner-circle{width:40px;height:40px;border:3px solid var(--gray-200);border-top-color:var(--blue-mid);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .history-panel{display:none}
+  .history-panel.show{display:block}
+
+  .patient-banner{background:linear-gradient(135deg,var(--blue-deep),var(--blue-mid));border-radius:var(--radius-lg);padding:24px 30px;color:white;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+  .pb-left{display:flex;align-items:center;gap:16px}
+  .pb-avatar{width:52px;height:52px;background:rgba(255,255,255,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;border:2px solid rgba(255,255,255,0.3)}
+  .pb-name{font-family:'DM Serif Display',serif;font-size:22px;color:white}
+  .pb-meta{font-size:12px;color:rgba(255,255,255,0.6);margin-top:3px}
+  .pb-stats{display:flex;gap:24px;flex-wrap:wrap}
+  .pb-stat{text-align:center}
+  .pb-stat-val{font-family:'JetBrains Mono',monospace;font-size:22px;color:white;font-weight:500}
+  .pb-stat-label{font-size:10px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.5px;margin-top:2px}
+  .pb-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .export-btn,.print-btn,.pdf-btn{padding:8px 16px;background:rgba(255,255,255,0.15);color:white;border:1px solid rgba(255,255,255,0.3);border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif}
+  .export-btn:hover,.print-btn:hover,.pdf-btn:hover{background:rgba(255,255,255,0.25)}
+
+  .alert-banner{background:#fef2f2;border:1px solid #fecaca;border-left:4px solid var(--red);border-radius:var(--radius);padding:14px 18px;margin-bottom:20px;display:none;align-items:center;gap:12px}
+  .alert-banner.show{display:flex}
+  .alert-text{font-size:13px;color:#991b1b;font-weight:500}
+  .alert-sub{font-size:11px;color:#b91c1c;margin-top:2px}
+  .improve-banner{background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid var(--green);border-radius:var(--radius);padding:14px 18px;margin-bottom:20px;display:none;align-items:center;gap:12px}
+  .improve-banner.show{display:flex}
+  .improve-text{font-size:13px;color:#166534;font-weight:500}
+
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+  .stat-card{background:var(--white);border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:18px 20px;box-shadow:var(--shadow-sm);text-align:center}
+  .stat-card-val{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:500;color:var(--blue-deep)}
+  .stat-card-label{font-size:11px;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.7px;margin-top:4px}
+
+  .conf-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;font-family:'JetBrains Mono',monospace}
+  .conf-high{background:#dcfce7;color:#166534}
+  .conf-med{background:#fef9c3;color:#854d0e}
+  .conf-low{background:#fee2e2;color:#991b1b}
+
+  .history-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
+  .full-width{grid-column:1/-1}
+
+  .card{background:var(--white);border:1px solid var(--gray-200);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);overflow:hidden}
+  .card-header{padding:14px 20px;border-bottom:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between}
+  .card-header-left{display:flex;align-items:center;gap:8px}
+  .card-header-icon{width:28px;height:28px;border-radius:7px;background:var(--blue-pale);display:flex;align-items:center;justify-content:center;font-size:14px}
+  .card-title{font-size:11px;font-weight:700;color:var(--gray-600);text-transform:uppercase;letter-spacing:0.9px}
+  .card-body{padding:20px}
+
+  /* ── Timeline chart controls ── */
+  .chart-controls{display:flex;gap:6px}
+  .chart-btn{padding:4px 10px;border:1px solid var(--gray-200);border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;background:var(--gray-50);color:var(--gray-600);font-family:'DM Sans',sans-serif;transition:all 0.15s}
+  .chart-btn.active{background:var(--blue-mid);color:white;border-color:var(--blue-mid)}
+
+  /* ── Annotations on chart ── */
+  .chart-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--gray-100)}
+  .legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--gray-600)}
+  .legend-dot{width:10px;height:10px;border-radius:50%}
+
+  .timeline{display:flex;flex-direction:column;gap:0}
+  .tl-item{display:flex;gap:16px;position:relative}
+  .tl-item:not(:last-child)::before{content:'';position:absolute;left:15px;top:32px;bottom:0;width:2px;background:var(--gray-200)}
+  .tl-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;z-index:1;border:2px solid white;box-shadow:0 0 0 2px var(--gray-200)}
+  .tl-body{flex:1;padding-bottom:20px}
+  .tl-date{font-size:10px;color:var(--gray-400);font-family:'JetBrains Mono',monospace;margin-bottom:4px}
+  .tl-class{font-family:'DM Serif Display',serif;font-size:17px;line-height:1}
+  .tl-conf{font-size:11px;color:var(--gray-400);font-family:'JetBrains Mono',monospace;margin-top:4px;display:flex;align-items:center;gap:6px}
+  .tl-alert{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:8px;background:#fee2e2;color:#991b1b}
+  .tl-improve{background:#dcfce7;color:#166534}
+  .tl-habits{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .tl-chip{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:500}
+  .tl-chip.on{background:#fee2e2;color:#991b1b}
+  .tl-chip.off{background:#f0fdf4;color:#166534}
+  .tl-doctor{font-size:11px;color:var(--gray-400);margin-top:3px}
+  .tl-notes{font-size:11px;color:var(--gray-600);margin-top:4px;font-style:italic;background:var(--gray-50);padding:6px 8px;border-radius:6px;border-left:3px solid var(--gray-200)}
+
+  .habit-timeline{display:grid;gap:12px}
+  .habit-row{display:flex;align-items:center;gap:10px}
+  .habit-name{font-size:12px;font-weight:500;color:var(--gray-600);width:120px;flex-shrink:0}
+  .habit-dots{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+  .habit-dot-item{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .habit-dot-circle{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px}
+  .habit-dot-circle.on{background:#fee2e2;color:#991b1b}
+  .habit-dot-circle.off{background:#f0fdf4;color:#166534}
+  .habit-dot-date{font-size:9px;color:var(--gray-400);font-family:'JetBrains Mono',monospace}
+
+  .gradcam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  .gradcam-item{border:1px solid var(--gray-200);border-radius:var(--radius);overflow:hidden;transition:transform 0.15s}
+  .gradcam-item:hover{transform:scale(1.02)}
+  .gradcam-img{width:100%;height:120px;object-fit:cover;display:block}
+  .gradcam-label{padding:8px 10px;background:var(--gray-50);border-top:1px solid var(--gray-100)}
+  .gradcam-date{font-size:10px;color:var(--gray-400);font-family:'JetBrains Mono',monospace}
+  .gradcam-class{font-size:12px;font-weight:600;margin-top:2px}
+
+  /* ── Risk trend indicator ── */
+  .trend-row{display:flex;align-items:center;gap:8px;margin-bottom:16px;padding:10px 14px;background:var(--gray-50);border-radius:var(--radius);border:1px solid var(--gray-200)}
+  .trend-label{font-size:11px;color:var(--gray-600);font-weight:500}
+  .trend-val{font-size:12px;font-weight:700;padding:3px 10px;border-radius:8px}
+  .trend-up{background:#fee2e2;color:#991b1b}
+  .trend-down{background:#dcfce7;color:#166534}
+  .trend-stable{background:#f0f9ff;color:#1e5fa8}
+  .trend-arrow{font-size:16px}
+
+  .no-data{text-align:center;padding:40px;color:var(--gray-400);font-size:13px}
+
+  /* ── PDF modal overlay ── */
+  .pdf-modal{display:none;position:fixed;inset:0;background:rgba(10,36,99,0.5);z-index:1000;align-items:center;justify-content:center}
+  .pdf-modal.show{display:flex}
+  .pdf-box{background:white;border-radius:var(--radius-lg);padding:32px;max-width:420px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(10,36,99,0.3)}
+  .pdf-box h3{font-family:'DM Serif Display',serif;font-size:22px;color:var(--blue-deep);margin-bottom:8px}
+  .pdf-box p{font-size:13px;color:var(--gray-600);margin-bottom:24px}
+  .pdf-progress{width:100%;height:6px;background:var(--gray-100);border-radius:3px;overflow:hidden;margin-bottom:16px}
+  .pdf-progress-bar{height:100%;background:linear-gradient(90deg,var(--blue-mid),var(--blue-light));border-radius:3px;width:0%;transition:width 0.3s}
+  .pdf-status{font-size:12px;color:var(--gray-400);font-family:'JetBrains Mono',monospace}
+  .pdf-close{margin-top:16px;padding:8px 20px;background:var(--blue-pale);color:var(--blue-mid);border:1px solid #b8d4f0;border-radius:8px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif}
+
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .fade-in{animation:fadeIn 0.4s ease}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🦷</div>
+    <div>
+      <div class="logo-name">OralSense</div>
+      <div class="logo-sub">Records</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <a href="http://127.0.0.1:5000/history" class="back-btn" onclick="location.reload();return false;">🔄 Refresh</a>
+<a href="http://127.0.0.1:5000" class="back-btn">← Back to Analysis</a>
+<a href="http://127.0.0.1:5000/reminders" class="back-btn">🔔 Reminders</a>
+  </div>
+</header>
+
+<main>
+
+  <div class="patient-selector">
+    <div class="selector-title">📋 Select Patient</div>
+    <div class="search-row">
+      <input class="search-input" id="searchInput" placeholder="Search by name or Patient ID…" oninput="filterPatients()">
+    </div>
+    <div class="patient-grid" id="patientGrid">
+      <div class="no-data">Loading patients…</div>
+    </div>
+  </div>
+
+  <div class="spinner" id="spinner">
+    <div class="spinner-circle"></div>
+    <div style="font-size:13px;color:var(--gray-400)">Loading patient history…</div>
+  </div>
+
+  <div class="history-panel" id="historyPanel">
+
+    <div class="alert-banner" id="alertBanner">
+      <span style="font-size:20px">🔴</span>
+      <div>
+        <div class="alert-text" id="alertText">Risk level has increased since last visit!</div>
+        <div class="alert-sub" id="alertSub">Immediate clinical review recommended.</div>
+      </div>
+    </div>
+    <div class="improve-banner" id="improveBanner">
+      <span style="font-size:20px">✅</span>
+      <div>
+        <div class="improve-text" id="improveText">Risk level has improved since last visit. Continue monitoring.</div>
+      </div>
+    </div>
+
+    <div class="patient-banner" id="patientBanner"></div>
+    <div class="stats-row" id="statsRow"></div>
+
+    <div class="history-grid">
+
+      <!-- Risk Timeline Chart — upgraded -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-header-icon">📈</div>
+            <span class="card-title">Risk Progression Timeline</span>
+          </div>
+          <div class="chart-controls">
+            <button class="chart-btn active" onclick="setChartMode('line',this)">Line</button>
+            <button class="chart-btn" onclick="setChartMode('bar',this)">Bar</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="trendRow" class="trend-row" style="display:none"></div>
+          <canvas id="riskChart" height="200"></canvas>
+          <div class="chart-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#0d9e6e"></div>Normal</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#d97706"></div>Variations</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#ea6a1a"></div>OPMD</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#c0392b"></div>OC</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visit Timeline -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-header-icon">🕐</div>
+            <span class="card-title">Visit Timeline</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="timeline" id="visitTimeline"></div>
+        </div>
+      </div>
+
+      <!-- Habit Tracker -->
+      <div class="card full-width">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-header-icon">🚬</div>
+            <span class="card-title">Habit Change Tracking</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="habit-timeline" id="habitTimeline"></div>
+        </div>
+      </div>
+
+      <!-- Grad-CAM Comparison -->
+      <div class="card full-width">
+        <div class="card-header">
+          <div class="card-header-left">
+            <div class="card-header-icon">🔥</div>
+            <span class="card-title">Grad-CAM Comparison Across Visits</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="gradcam-grid" id="gradcamGrid"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<!-- PDF Modal -->
+<div class="pdf-modal" id="pdfModal">
+  <div class="pdf-box">
+    <h3>📄 Generating PDF Report</h3>
+    <p>Creating medical history report for the patient. This may take a moment.</p>
+    <div class="pdf-progress"><div class="pdf-progress-bar" id="pdfBar"></div></div>
+    <div class="pdf-status" id="pdfStatus">Initializing…</div>
+    <button class="pdf-close" onclick="closePdfModal()" id="pdfCloseBtn" style="display:none">✓ Done — Close</button>
+  </div>
+</div>
+
+<script>
+  const API = 'http://127.0.0.1:5000';
+  let allPatients = [];
+  let riskChartInstance = null;
+  let currentPatient = null;
+  let currentScans = [];
+  let currentChartMode = 'line';
+
+  const riskColors  = { normal:'#0d9e6e', low:'#d97706', medium:'#ea6a1a', high:'#c0392b' };
+  const riskOrder   = { normal:0, low:1, medium:2, high:3 };
+  const riskLabels  = { normal:'Normal', low:'Variations', medium:'OPMD', high:'OC' };
+  const riskEmoji   = { normal:'✅', low:'⚠️', medium:'🔶', high:'🔴' };
+
+  function confBadge(conf) {
+    const c = parseFloat(conf);
+    const cls = c >= 85 ? 'conf-high' : c >= 65 ? 'conf-med' : 'conf-low';
+    return `<span class="conf-badge ${cls}">${c.toFixed(1)}%</span>`;
+  }
+
+  async function loadPatients() {
+    try {
+      const res  = await fetch(`${API}/patients`);
+      const data = await res.json();
+      allPatients = data.patients || [];
+      renderPatientGrid(allPatients);
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('pid')) loadHistory(params.get('pid'));
+    } catch {
+      document.getElementById('patientGrid').innerHTML =
+        '<div class="no-data">⚠️ Cannot connect to server. Make sure app.py is running.</div>';
+    }
+  }
+
+  function filterPatients() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    renderPatientGrid(allPatients.filter(p =>
+      (p.name||'').toLowerCase().includes(q) ||
+      (p.patient_id||'').toLowerCase().includes(q)
+    ));
+  }
+
+  function renderPatientGrid(patients) {
+    const grid = document.getElementById('patientGrid');
+    if (!patients.length) { grid.innerHTML = '<div class="no-data">No patients found.</div>'; return; }
+    grid.innerHTML = patients.map(p => `
+      <div class="patient-card" onclick="loadHistory('${p.patient_id}')" id="pc-${p.patient_id}">
+        <div class="pc-id">${p.patient_id}</div>
+        <div class="pc-name">${p.name || '—'}</div>
+        <div class="pc-meta">
+          <span>${p.scan_count} visit${p.scan_count !== 1 ? 's' : ''}</span>
+          <span><span class="risk-dot" style="background:${riskColors[p.latest_risk]||'#8fa3be'}"></span>${p.latest_risk || '—'}</span>
+        </div>
+      </div>`).join('');
+  }
+
+  async function loadHistory(pid) {
+    document.querySelectorAll('.patient-card').forEach(c => c.classList.remove('selected'));
+    const card = document.getElementById('pc-' + pid);
+    if (card) card.classList.add('selected');
+    document.getElementById('historyPanel').classList.remove('show');
+    document.getElementById('spinner').classList.add('show');
+    try {
+      const res  = await fetch(`${API}/patient_history/${pid}`);
+      const data = await res.json();
+      if (data.error) { alert(data.error); return; }
+      currentPatient = data.patient;
+      currentScans   = data.scans;
+      document.getElementById('spinner').classList.remove('show');
+      document.getElementById('historyPanel').className = 'history-panel show fade-in';
+      renderPatientBanner(data.patient, data.scans);
+      renderSummaryStats(data.scans);
+      renderAlerts(data.scans);
+      renderRiskChart(data.scans);
+      renderTrendIndicator(data.scans);
+      renderVisitTimeline(data.scans);
+      renderHabitTracker(data.scans);
+      renderGradcamGrid(data.scans);
+    } catch {
+      document.getElementById('spinner').classList.remove('show');
+      alert('Failed to load patient history.');
+    }
+  }
+
+  function renderPatientBanner(patient, scans) {
+    const latest    = scans[scans.length - 1];
+    const rk        = latest ? latest.risk_key : 'normal';
+    const highCount = scans.filter(s => s.risk_key === 'high').length;
+    document.getElementById('patientBanner').innerHTML = `
+      <div class="pb-left">
+        <div class="pb-avatar">👤</div>
+        <div>
+          <div class="pb-name">${patient.name || '—'}</div>
+          <div class="pb-meta">${patient.patient_id} · ${patient.age ? patient.age + ' yrs' : '—'} · ${patient.sex || '—'} · ${patient.phone || '—'}</div>
+          <div class="pb-meta" style="margin-top:4px">${patient.address || '—'}</div>
+        </div>
+      </div>
+      <div class="pb-stats">
+        <div class="pb-stat">
+          <div class="pb-stat-val">${scans.length}</div>
+          <div class="pb-stat-label">Total Visits</div>
+        </div>
+        <div class="pb-stat">
+          <div class="pb-stat-val" style="color:${riskColors[rk]||'white'}">${latest ? latest.multi_class : '—'}</div>
+          <div class="pb-stat-label">Latest Risk</div>
+        </div>
+        <div class="pb-stat">
+          <div class="pb-stat-val" style="color:${highCount>0?'#fca5a5':'#86efac'}">${highCount}</div>
+          <div class="pb-stat-label">High Risk Visits</div>
+        </div>
+      </div>
+      <div class="pb-actions">
+        <button class="print-btn" onclick="window.print()">🖨️ Print</button>
+        <button class="export-btn" onclick="exportCSV()">📥 Export CSV</button>
+        <button class="pdf-btn" onclick="generatePDF()">📄 PDF Report</button>
+      </div>`;
+  }
+
+  function renderSummaryStats(scans) {
+    if (!scans.length) return;
+    const avgConf  = (scans.reduce((a,s) => a + parseFloat(s.multi_confidence||0), 0) / scans.length).toFixed(1);
+    const maxRisk  = scans.reduce((max,s) => riskOrder[s.risk_key] > riskOrder[max] ? s.risk_key : max, 'normal');
+    const habitScans = scans.filter(s => s.smoking||s.chewing||s.arecanut||s.alcohol).length;
+    document.getElementById('statsRow').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-card-val">${scans.length}</div>
+        <div class="stat-card-label">Total Visits</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-val" style="color:${riskColors[maxRisk]}">${riskLabels[maxRisk]}</div>
+        <div class="stat-card-label">Highest Risk Ever</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-val">${avgConf}%</div>
+        <div class="stat-card-label">Avg Confidence</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-val">${habitScans}</div>
+        <div class="stat-card-label">Visits With Active Habits</div>
+      </div>`;
+  }
+
+  function renderAlerts(scans) {
+    const ab = document.getElementById('alertBanner');
+    const ib = document.getElementById('improveBanner');
+    ab.classList.remove('show'); ib.classList.remove('show');
+    if (scans.length < 2) return;
+    const last = scans[scans.length-1];
+    const prev = scans[scans.length-2];
+    if (last.risk_increased) {
+      ab.classList.add('show');
+      document.getElementById('alertText').textContent =
+        `⚠️ Risk increased: ${riskLabels[prev.risk_key]} → ${riskLabels[last.risk_key]} since last visit (${prev.scan_date})`;
+      document.getElementById('alertSub').textContent = 'Immediate clinical review and specialist referral recommended.';
+    } else if (last.risk_decreased) {
+      ib.classList.add('show');
+      document.getElementById('improveText').textContent =
+        `✅ Risk improved: ${riskLabels[prev.risk_key]} → ${riskLabels[last.risk_key]} since last visit. Continue monitoring.`;
+    }
+  }
+
+  // ── Trend indicator ────────────────────────────────
+  function renderTrendIndicator(scans) {
+    const row = document.getElementById('trendRow');
+    if (scans.length < 2) { row.style.display = 'none'; return; }
+    row.style.display = 'flex';
+
+    const first    = scans[0];
+    const last     = scans[scans.length-1];
+    const firstVal = riskOrder[first.risk_key] || 0;
+    const lastVal  = riskOrder[last.risk_key]  || 0;
+    const diff     = lastVal - firstVal;
+
+    let trendClass, trendArrow, trendText;
+    if (diff > 0) {
+      trendClass = 'trend-up'; trendArrow = '↑';
+      trendText  = `Risk worsened from ${riskLabels[first.risk_key]} → ${riskLabels[last.risk_key]} over ${scans.length} visits`;
+    } else if (diff < 0) {
+      trendClass = 'trend-down'; trendArrow = '↓';
+      trendText  = `Risk improved from ${riskLabels[first.risk_key]} → ${riskLabels[last.risk_key]} over ${scans.length} visits`;
+    } else {
+      trendClass = 'trend-stable'; trendArrow = '→';
+      trendText  = `Risk stable at ${riskLabels[last.risk_key]} across ${scans.length} visits`;
+    }
+
+    row.innerHTML = `
+      <span class="trend-label">Overall Trend:</span>
+      <span class="trend-val ${trendClass}">${trendArrow} ${trendText}</span>`;
+  }
+
+  // ── Risk Chart with toggle ─────────────────────────
+  function setChartMode(mode, btn) {
+    currentChartMode = mode;
+    document.querySelectorAll('.chart-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderRiskChart(currentScans);
+  }
+
+  function renderRiskChart(scans) {
+    const ctx = document.getElementById('riskChart').getContext('2d');
+    if (riskChartInstance) riskChartInstance.destroy();
+
+    const labels = scans.map(s => s.scan_date || (s.created_at||'').slice(0,10));
+    const values = scans.map(s => riskOrder[s.risk_key] || 0);
+    const colors = scans.map(s => riskColors[s.risk_key] || '#8fa3be');
+
+    const isLine = currentChartMode === 'line';
+
+    riskChartInstance = new Chart(ctx, {
+      type: currentChartMode,
+      data: {
+        labels,
+        datasets: [{
+          label: 'Risk Level',
+          data: values,
+          borderColor: isLine ? '#1e5fa8' : colors,
+          backgroundColor: isLine ? 'rgba(30,95,168,0.07)' : colors.map(c => c + 'cc'),
+          pointBackgroundColor: colors,
+          pointBorderColor: colors,
+          pointRadius: isLine ? 8 : 0,
+          pointHoverRadius: isLine ? 11 : 0,
+          tension: 0.35,
+          fill: isLine,
+          borderWidth: isLine ? 2 : 0,
+          borderRadius: isLine ? 0 : 6
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ctx => {
+                const s = scans[ctx.dataIndex];
+                return `${riskLabels[s.risk_key]} — ${s.multi_confidence}% confidence`;
+              },
+              afterLabel: ctx => {
+                const s = scans[ctx.dataIndex];
+                const parts = [];
+                if (s.doctor) parts.push(`Dr: ${s.doctor}`);
+                if (s.risk_increased) parts.push('⚠️ Risk increased from previous');
+                if (s.risk_decreased) parts.push('✅ Risk improved from previous');
+                return parts;
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            min: -0.2, max: 3.2,
+            ticks: {
+              stepSize: 1,
+              callback: v => ['Normal','Variations','OPMD','OC'][v] || ''
+            },
+            grid: { color: '#eef2f7' }
+          },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  function renderVisitTimeline(scans) {
+    const tl = document.getElementById('visitTimeline');
+    if (!scans.length) { tl.innerHTML = '<div class="no-data">No visits yet.</div>'; return; }
+    tl.innerHTML = [...scans].reverse().map(s => {
+      const col      = riskColors[s.risk_key] || '#8fa3be';
+      const alertTag = s.risk_increased
+        ? `<span class="tl-alert">▲ Risk Increased</span>`
+        : s.risk_decreased
+        ? `<span class="tl-alert tl-improve">▼ Improved</span>`
+        : '';
+      const habits = [
+        {label:'🚬 Smoking', val:s.smoking},
+        {label:'🌿 Chewing', val:s.chewing},
+        {label:'🥜 Areca',   val:s.arecanut},
+        {label:'🍺 Alcohol', val:s.alcohol}
+      ].filter(h => h.val);
+
+      return `
+        <div class="tl-item">
+          <div class="tl-dot" style="background:${col}22;border-color:${col}">${riskEmoji[s.risk_key]}</div>
+          <div class="tl-body">
+            <div class="tl-date">${s.scan_date || (s.created_at||'').slice(0,10)}</div>
+            <div><span class="tl-class" style="color:${col}">${s.multi_class}</span>${alertTag}</div>
+            <div class="tl-conf">Confidence: ${confBadge(s.multi_confidence)} <span style="color:var(--gray-400)">± ${s.multi_uncertainty}% · ${s.multi_uncertainty_label}</span></div>
+            ${s.doctor ? `<div class="tl-doctor">👨‍⚕️ ${s.doctor}${s.department?' · '+s.department:''}</div>` : ''}
+            ${s.clinical_notes ? `<div class="tl-notes">📝 ${s.clinical_notes}</div>` : ''}
+            ${habits.length
+              ? `<div class="tl-habits">${habits.map(h=>`<span class="tl-chip on">${h.label}</span>`).join('')}</div>`
+              : `<div class="tl-habits"><span class="tl-chip off">✓ No active habits</span></div>`}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderHabitTracker(scans) {
+    const ht = document.getElementById('habitTimeline');
+    const habits = [
+      {label:'🚬 Smoking',   key:'smoking'},
+      {label:'🌿 Chewing',   key:'chewing'},
+      {label:'🥜 Areca Nut', key:'arecanut'},
+      {label:'🍺 Alcohol',   key:'alcohol'}
+    ];
+    if (!scans.length) { ht.innerHTML = '<div class="no-data">No data.</div>'; return; }
+    ht.innerHTML = habits.map(h => `
+      <div class="habit-row">
+        <div class="habit-name">${h.label}</div>
+        <div class="habit-dots">
+          ${scans.map(s => `
+            <div class="habit-dot-item">
+              <div class="habit-dot-circle ${s[h.key]?'on':'off'}">${s[h.key]?'✓':'✗'}</div>
+              <div class="habit-dot-date">${(s.scan_date||(s.created_at||'').slice(0,10)).slice(5)}</div>
+            </div>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+
+  function renderGradcamGrid(scans) {
+    const grid = document.getElementById('gradcamGrid');
+    const withGradcam = scans.filter(s => s.gradcam);
+    if (!withGradcam.length) { grid.innerHTML = '<div class="no-data">No Grad-CAM images stored yet.</div>'; return; }
+    grid.innerHTML = withGradcam.map(s => `
+      <div class="gradcam-item">
+        <img class="gradcam-img" src="data:image/jpeg;base64,${s.gradcam}" alt="Grad-CAM">
+        <div class="gradcam-label">
+          <div class="gradcam-date">${s.scan_date||(s.created_at||'').slice(0,10)}</div>
+          <div class="gradcam-class" style="color:${riskColors[s.risk_key]||'#8fa3be'}">${s.multi_class}</div>
+          ${confBadge(s.multi_confidence)}
+        </div>
+      </div>`).join('');
+  }
+
+  // ── PDF Report ─────────────────────────────────────
+  async function generatePDF() {
+    if (!currentPatient || !currentScans.length) return;
+    document.getElementById('pdfModal').classList.add('show');
+    document.getElementById('pdfCloseBtn').style.display = 'none';
+
+    const setProgress = (pct, msg) => {
+      document.getElementById('pdfBar').style.width = pct + '%';
+      document.getElementById('pdfStatus').textContent = msg;
+    };
+
+    try {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const W = 210, margin = 18;
+      let y = 0;
+
+      setProgress(10, 'Building header…');
+      await sleep(200);
+
+      // ── Header bar ──
+      doc.setFillColor(10, 36, 99);
+      doc.rect(0, 0, W, 28, 'F');
+      doc.setTextColor(255,255,255);
+      doc.setFontSize(18);
+      doc.setFont('helvetica','bold');
+      doc.text('OralSense — Medical History Report', margin, 12);
+      doc.setFontSize(9);
+      doc.setFont('helvetica','normal');
+      doc.text(`Generated: ${new Date().toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'})}`, margin, 20);
+      doc.text('AI Oral Cancer Screening · Confidential', W - margin, 20, {align:'right'});
+      y = 36;
+
+      setProgress(25, 'Writing patient details…');
+      await sleep(200);
+
+      // ── Patient info box ──
+      doc.setFillColor(240, 246, 255);
+      doc.roundedRect(margin, y, W - margin*2, 32, 3, 3, 'F');
+      doc.setDrawColor(200, 220, 240);
+      doc.roundedRect(margin, y, W - margin*2, 32, 3, 3, 'S');
+      doc.setTextColor(10, 36, 99);
+      doc.setFontSize(13);
+      doc.setFont('helvetica','bold');
+      doc.text(currentPatient.name || 'Unknown Patient', margin+6, y+10);
+      doc.setFontSize(9);
+      doc.setFont('helvetica','normal');
+      doc.setTextColor(74, 96, 128);
+      doc.text(`Patient ID: ${currentPatient.patient_id}`, margin+6, y+18);
+      doc.text(`Age: ${currentPatient.age || '—'}  |  Sex: ${currentPatient.sex || '—'}  |  Phone: ${currentPatient.phone || '—'}`, margin+6, y+24);
+      doc.text(`Address: ${currentPatient.address || '—'}`, margin+6, y+30);
+      y += 40;
+
+      setProgress(40, 'Writing summary stats…');
+      await sleep(200);
+
+      // ── Summary stats ──
+      const maxRisk  = currentScans.reduce((max,s) => riskOrder[s.risk_key] > riskOrder[max] ? s.risk_key : max, 'normal');
+      const avgConf  = (currentScans.reduce((a,s) => a+parseFloat(s.multi_confidence||0),0)/currentScans.length).toFixed(1);
+      const highVisits = currentScans.filter(s=>s.risk_key==='high').length;
+
+      const stats = [
+        ['Total Visits', currentScans.length],
+        ['Highest Risk', riskLabels[maxRisk]],
+        ['Avg Confidence', avgConf+'%'],
+        ['High Risk Visits', highVisits]
+      ];
+      const boxW = (W - margin*2 - 12) / 4;
+      stats.forEach((st, i) => {
+        const bx = margin + i*(boxW+4);
+        doc.setFillColor(255,255,255);
+        doc.setDrawColor(216, 226, 239);
+        doc.roundedRect(bx, y, boxW, 18, 2, 2, 'FD');
+        doc.setTextColor(10,36,99);
+        doc.setFontSize(13);
+        doc.setFont('helvetica','bold');
+        doc.text(String(st[1]), bx + boxW/2, y+10, {align:'center'});
+        doc.setFontSize(7);
+        doc.setFont('helvetica','normal');
+        doc.setTextColor(143, 163, 190);
+        doc.text(st[0].toUpperCase(), bx + boxW/2, y+15, {align:'center'});
+      });
+      y += 26;
+
+      setProgress(55, 'Writing visit history…');
+      await sleep(200);
+
+      // ── Section title ──
+      doc.setFontSize(10);
+      doc.setFont('helvetica','bold');
+      doc.setTextColor(10,36,99);
+      doc.text('VISIT HISTORY', margin, y);
+      doc.setDrawColor(200,220,240);
+      doc.line(margin, y+2, W-margin, y+2);
+      y += 8;
+
+      // ── Visit rows ──
+      const riskHex = { normal:'#0d9e6e', low:'#d97706', medium:'#ea6a1a', high:'#c0392b' };
+      const hexToRgb = h => {
+        const r = parseInt(h.slice(1,3),16);
+        const g = parseInt(h.slice(3,5),16);
+        const b = parseInt(h.slice(5,7),16);
+        return [r,g,b];
+      };
+
+      currentScans.forEach((s, idx) => {
+        if (y > 260) { doc.addPage(); y = 20; }
+
+        const rowH = 22;
+        doc.setFillColor(idx%2===0 ? 248 : 255, idx%2===0 ? 250 : 255, idx%2===0 ? 252 : 255);
+        doc.rect(margin, y, W-margin*2, rowH, 'F');
+
+        // Risk color strip
+        const [rr,rg,rb] = hexToRgb(riskHex[s.risk_key]||'#8fa3be');
+        doc.setFillColor(rr,rg,rb);
+        doc.rect(margin, y, 3, rowH, 'F');
+
+        doc.setFontSize(9);
+        doc.setFont('helvetica','bold');
+        doc.setTextColor(30,48,80);
+        doc.text(s.scan_date||(s.created_at||'').slice(0,10), margin+6, y+8);
+        doc.setFont('helvetica','normal');
+        doc.setTextColor(rr,rg,rb);
+        doc.text(s.multi_class||'—', margin+6, y+15);
+
+        doc.setTextColor(74,96,128);
+        doc.setFontSize(8);
+        doc.text(`Confidence: ${s.multi_confidence}%  ±${s.multi_uncertainty}% (${s.multi_uncertainty_label})`, margin+45, y+8);
+        doc.text(`Image Model: ${s.img_class}  ${s.img_confidence}%`, margin+45, y+14);
+
+        const habits = [];
+        if (s.smoking)  habits.push('Smoking');
+        if (s.chewing)  habits.push('Chewing');
+        if (s.arecanut) habits.push('Areca Nut');
+        if (s.alcohol)  habits.push('Alcohol');
+        doc.text(`Habits: ${habits.length ? habits.join(', ') : 'None'}`, margin+45, y+20);
+
+        if (s.doctor) {
+          doc.setTextColor(143,163,190);
+          doc.text(`Dr. ${s.doctor}${s.department?' · '+s.department:''}`, W-margin-2, y+8, {align:'right'});
+        }
+        if (s.risk_increased) {
+          doc.setTextColor(201,57,43);
+          doc.setFontSize(7);
+          doc.text('▲ Risk Increased', W-margin-2, y+15, {align:'right'});
+        } else if (s.risk_decreased) {
+          doc.setTextColor(13,158,110);
+          doc.setFontSize(7);
+          doc.text('▼ Improved', W-margin-2, y+15, {align:'right'});
+        }
+
+        doc.setDrawColor(216,226,239);
+        doc.line(margin, y+rowH, W-margin, y+rowH);
+        y += rowH + 2;
+      });
+
+      setProgress(75, 'Embedding Grad-CAM images…');
+      await sleep(200);
+
+      // ── Grad-CAM section ──
+      const withGradcam = currentScans.filter(s => s.gradcam);
+      if (withGradcam.length) {
+        if (y > 220) { doc.addPage(); y = 20; }
+        y += 6;
+        doc.setFontSize(10);
+        doc.setFont('helvetica','bold');
+        doc.setTextColor(10,36,99);
+        doc.text('GRAD-CAM HEATMAPS', margin, y);
+        doc.setDrawColor(200,220,240);
+        doc.line(margin, y+2, W-margin, y+2);
+        y += 10;
+
+        const imgW = 44, imgH = 38, gap = 5;
+        let ix = margin;
+
+        for (const s of withGradcam) {
+          if (ix + imgW > W - margin) { ix = margin; y += imgH + 14; }
+          if (y + imgH + 14 > 275) { doc.addPage(); y = 20; ix = margin; }
+          try {
+            doc.addImage('data:image/jpeg;base64,'+s.gradcam, 'JPEG', ix, y, imgW, imgH);
+            doc.setDrawColor(216,226,239);
+            doc.rect(ix, y, imgW, imgH);
+            doc.setFontSize(7);
+            doc.setFont('helvetica','normal');
+            doc.setTextColor(74,96,128);
+            doc.text(s.scan_date||(s.created_at||'').slice(0,10), ix+imgW/2, y+imgH+4, {align:'center'});
+            const [rr,rg,rb] = hexToRgb(riskHex[s.risk_key]||'#8fa3be');
+            doc.setTextColor(rr,rg,rb);
+            doc.setFont('helvetica','bold');
+            doc.text(s.multi_class||'', ix+imgW/2, y+imgH+9, {align:'center'});
+          } catch(e) { /* skip bad image */ }
+          ix += imgW + gap;
+        }
+        y += imgH + 18;
+      }
+
+      setProgress(90, 'Finalizing…');
+      await sleep(200);
+
+      // ── Footer on all pages ──
+      const pageCount = doc.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFillColor(245,248,252);
+        doc.rect(0, 287, W, 10, 'F');
+        doc.setFontSize(7);
+        doc.setFont('helvetica','normal');
+        doc.setTextColor(143,163,190);
+        doc.text('OralSense AI Oral Cancer Screening · Confidential Medical Record · For Clinical Use Only', margin, 293);
+        doc.text(`Page ${i} of ${pageCount}`, W-margin, 293, {align:'right'});
+      }
+
+      setProgress(100, 'Done!');
+      await sleep(300);
+
+      const fname = `${currentPatient.patient_id}_${(currentPatient.name||'patient').replace(/\s+/g,'_')}_report.pdf`;
+      doc.save(fname);
+      document.getElementById('pdfCloseBtn').style.display = 'inline-block';
+      document.getElementById('pdfStatus').textContent = `✓ Saved as ${fname}`;
+
+    } catch(err) {
+      document.getElementById('pdfStatus').textContent = 'Error: ' + err.message;
+      document.getElementById('pdfCloseBtn').style.display = 'inline-block';
+    }
+  }
+
+  function closePdfModal() {
+    document.getElementById('pdfModal').classList.remove('show');
+    document.getElementById('pdfBar').style.width = '0%';
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  function exportCSV() {
+    if (!currentScans.length || !currentPatient) return;
+    const headers = ['Date','Doctor','Department','Image Class','Image Confidence',
+                     'Final Class','Final Confidence','Uncertainty','Risk Level',
+                     'Smoking','Chewing','Areca Nut','Alcohol','Notes'];
+    const rows = currentScans.map(s => [
+      s.scan_date||(s.created_at||'').slice(0,10),
+      s.doctor||'', s.department||'',
+      s.img_class||'', s.img_confidence||'',
+      s.multi_class||'', s.multi_confidence||'',
+      s.multi_uncertainty||'', s.risk_key||'',
+      s.smoking?'Yes':'No', s.chewing?'Yes':'No',
+      s.arecanut?'Yes':'No', s.alcohol?'Yes':'No',
+      (s.clinical_notes||'').replace(/,/g,';')
+    ]);
+    const csv  = [headers,...rows].map(r=>r.join(',')).join('\n');
+    const blob = new Blob([csv],{type:'text/csv'});
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = `${currentPatient.patient_id}_${currentPatient.name||'patient'}_history.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  loadPatients();
+</script>
+</body>
+</html>

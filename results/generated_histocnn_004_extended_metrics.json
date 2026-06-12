@@ -1,0 +1,93 @@
+{
+  "model_name": "generated_histocnn_004",
+  "model_path": "E:\\Intern\\AI-COE\\Multimodal for oral cancer\\Final Project\\oral_cancer_ai\\models\\generated\\generated_histocnn_004.keras",
+  "threshold": 0.5,
+  "dataset": {
+    "train_count": 3894,
+    "val_count": 649,
+    "test_count": 649,
+    "train_sha256": "d29068b129106cc7710991636305c762f97371e091830b2e60c813736a3d6a72",
+    "val_sha256": "94fb3c11f5c5327edd7b35e6b12da58420dde0986f2b2e36cc5211ae349a6d60",
+    "test_sha256": "4d1ce498aa80fd4b1a5938db5390558cbbdb1fbc73d2548e2e7a841c126b854b"
+  },
+  "metrics": {
+    "validation": {
+      "name": "Validation",
+      "count": 649,
+      "sha256": "94fb3c11f5c5327edd7b35e6b12da58420dde0986f2b2e36cc5211ae349a6d60",
+      "accuracy": 0.8228043143297381,
+      "precision": 0.7803030303030303,
+      "recall": 0.9169139465875371,
+      "f1": 0.8431105047748977,
+      "auc": 0.9147835349615765,
+      "macro_precision": 0.8348155467720685,
+      "macro_recall": 0.8190338963706916,
+      "macro_f1": 0.819785340883024,
+      "class_metrics": {
+        "Normal": {
+          "precision": 0.8893280632411067,
+          "recall": 0.7211538461538461,
+          "f1": 0.7964601769911505,
+          "support": 312
+        },
+        "OSCC": {
+          "precision": 0.7803030303030303,
+          "recall": 0.9169139465875371,
+          "f1": 0.8431105047748977,
+          "support": 337
+        }
+      },
+      "confusion_matrix": [
+        [
+          225,
+          87
+        ],
+        [
+          28,
+          309
+        ]
+      ]
+    },
+    "test": {
+      "name": "Test",
+      "count": 649,
+      "sha256": "4d1ce498aa80fd4b1a5938db5390558cbbdb1fbc73d2548e2e7a841c126b854b",
+      "accuracy": 0.8043143297380585,
+      "precision": 0.7625,
+      "recall": 0.9050445103857567,
+      "f1": 0.8276797829036635,
+      "auc": 0.9200524994293541,
+      "macro_precision": 0.8169929718875502,
+      "macro_recall": 0.8002786654492886,
+      "macro_f1": 0.800649160614042,
+      "class_metrics": {
+        "Normal": {
+          "precision": 0.8714859437751004,
+          "recall": 0.6955128205128205,
+          "f1": 0.7736185383244206,
+          "support": 312
+        },
+        "OSCC": {
+          "precision": 0.7625,
+          "recall": 0.9050445103857567,
+          "f1": 0.8276797829036635,
+          "support": 337
+        }
+      },
+      "confusion_matrix": [
+        [
+          217,
+          95
+        ],
+        [
+          32,
+          305
+        ]
+      ]
+    }
+  },
+  "figures": {
+    "roc_curve": "E:\\Intern\\AI-COE\\Multimodal for oral cancer\\Final Project\\oral_cancer_ai\\results\\generated_histocnn_004_roc_curve.png",
+    "confusion_matrix": "E:\\Intern\\AI-COE\\Multimodal for oral cancer\\Final Project\\oral_cancer_ai\\results\\generated_histocnn_004_confusion_matrix.png"
+  }
+}

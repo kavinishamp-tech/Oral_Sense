@@ -1,0 +1,12 @@
+﻿data/
+
+*.h5
+*.keras
+*.pt
+*.pth
+
+venv/
+.venv/
+
+__pycache__/
+*.pyc

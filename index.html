@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OralSense — AI Oral Cancer Screening</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+      colors: {
+        navy: { 50:'#f0f4ff', 100:'#e0e9ff', 200:'#c7d5ff', 500:'#3b6fe8', 600:'#2d5dd4', 700:'#1e4abf', 900:'#0d2257' },
+        brand: { 50:'#f0f9ff', 100:'#e0f2fe', 500:'#0ea5e9', 600:'#0284c7', 700:'#0369a1', 900:'#0c4a6e' }
+      }
+    }
+  }
+}
+</script>
+<style>
+  body { -webkit-font-smoothing: antialiased; font-feature-settings: "cv02","cv03","cv04","cv11"; }
+  @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .pulse-dot { animation: pulse-dot 2s infinite; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  .fade-up { animation: fadeUp 0.35s ease; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .spin { animation: spin 0.7s linear infinite; }
+  input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+  .card { background: white; border-radius: 16px; border: 1px solid #e8edf5; box-shadow: 0 1px 4px rgba(13,34,87,0.06); }
+  .card-header { padding: 14px 20px; border-bottom: 1px solid #f1f4fa; display: flex; align-items: center; gap: 8px; }
+  .label-xs { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #8a9ab8; }
+  .input-field { width: 100%; border: 1.5px solid #e8edf5; border-radius: 10px; padding: 9px 13px; font-size: 13px; font-family: 'Inter', sans-serif; color: #1a2744; background: #f8faff; outline: none; transition: border 0.2s, box-shadow 0.2s; }
+  .input-field:focus { border-color: #3b6fe8; background: white; box-shadow: 0 0 0 3px rgba(59,111,232,0.10); }
+  .btn-primary { background: linear-gradient(135deg, #0d2257, #1e4abf); color: white; border: none; border-radius: 12px; padding: 12px 24px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(13,34,87,0.25); font-family: 'Inter', sans-serif; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(13,34,87,0.32); }
+  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+  .btn-secondary { background: #f0f4ff; color: #1e4abf; border: 1.5px solid #c7d5ff; border-radius: 10px; padding: 8px 16px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: 'Inter', sans-serif; }
+  .btn-secondary:hover { background: #e0e9ff; }
+  .toggle-pill { padding: 7px 14px; border-radius: 8px; border: 1.5px solid #e8edf5; font-size: 12px; font-weight: 500; color: #5a6e8a; background: white; cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; }
+  .toggle-pill.active { border-color: #3b6fe8; background: #f0f4ff; color: #1e4abf; }
+  .camera-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:1000; flex-direction:column; align-items:center; justify-content:center; }
+  .camera-modal.show { display:flex; }
+  .camera-wrapper { position:relative; width:min(480px, 96vw); }
+  #cameraVideo { width:100%; border-radius:16px; display:block; background:#000; }
+  .mouth-guide { position:absolute; inset:0; pointer-events:none; border-radius:16px; overflow:hidden; }
+  .mouth-guide svg { width:100%; height:100%; }
+  @keyframes scanLine { 0%{top:20%} 100%{top:80%} }
+  .scan-line { position:absolute; left:10%; right:10%; height:2px; background:linear-gradient(90deg,transparent,rgba(59,111,232,0.8),transparent); animation:scanLine 2s ease-in-out infinite alternate; border-radius:2px; }
+  .corner-tl,.corner-tr,.corner-bl,.corner-br { position:absolute; width:24px; height:24px; border-color:#3b6fe8; border-style:solid; }
+  .corner-tl { top:12px; left:12px; border-width:3px 0 0 3px; border-radius:4px 0 0 0; }
+  .corner-tr { top:12px; right:12px; border-width:3px 3px 0 0; border-radius:0 4px 0 0; }
+  .corner-bl { bottom:12px; left:12px; border-width:0 0 3px 3px; border-radius:0 0 0 4px; }
+  .corner-br { bottom:12px; right:12px; border-width:0 3px 3px 0; border-radius:0 0 4px 0; }
+  .camera-tip { color:rgba(255,255,255,0.7); font-size:13px; text-align:center; margin-top:14px; max-width:360px; line-height:1.5; }
+  .camera-actions { display:flex; gap:12px; margin-top:18px; align-items:center; }
+  .btn-capture { width:68px; height:68px; border-radius:50%; background:white; border:4px solid rgba(255,255,255,0.4); cursor:pointer; position:relative; transition:transform 0.15s; }
+  .btn-capture:hover { transform:scale(1.06); }
+  .btn-capture::after { content:''; position:absolute; inset:6px; border-radius:50%; background:#1e4abf; }
+  .btn-cam-cancel { padding:10px 20px; background:rgba(255,255,255,0.12); color:white; border:1px solid rgba(255,255,255,0.2); border-radius:10px; font-size:13px; font-weight:500; cursor:pointer; font-family:'Inter',sans-serif; }
+  .btn-cam-cancel:hover { background:rgba(255,255,255,0.2); }
+  .btn-flip { padding:10px 16px; background:rgba(255,255,255,0.12); color:white; border:1px solid rgba(255,255,255,0.2); border-radius:10px; font-size:13px; cursor:pointer; font-family:'Inter',sans-serif; }
+  .btn-flip:hover { background:rgba(255,255,255,0.2); }
+  .guide-label { position:absolute; bottom:16px; left:50%; transform:translateX(-50%); background:rgba(13,34,87,0.75); color:white; font-size:11px; font-weight:600; padding:4px 12px; border-radius:20px; letter-spacing:0.5px; white-space:nowrap; }
+  .histo-upload-zone { position:relative; border:2px dashed #d4dcf0; border-radius:12px; padding:28px 20px; text-align:center; cursor:pointer; transition:all 0.2s; background:#f8faff; }
+  .histo-upload-zone:hover { border-color:#3b6fe8; background:#f0f4ff; }
+  .vote-bar { height:8px; border-radius:4px; transition:width 1s cubic-bezier(0.4,0,0.2,1); }
+</style>
+</head>
+<body style="background:#f4f7ff;color:#1a2744;font-family:'Inter',sans-serif;min-height:100vh;">
+
+<!-- CAMERA MODAL -->
+<div class="camera-modal" id="cameraModal">
+  <div class="camera-wrapper">
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <div class="mouth-guide">
+      <svg viewBox="0 0 480 360" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <mask id="holeMask">
+            <rect width="480" height="360" fill="white"/>
+            <ellipse cx="240" cy="180" rx="170" ry="120" fill="black"/>
+          </mask>
+        </defs>
+        <rect width="480" height="360" fill="rgba(0,0,0,0.45)" mask="url(#holeMask)"/>
+        <ellipse cx="240" cy="180" rx="170" ry="120" fill="none" stroke="#3b6fe8" stroke-width="2.5" stroke-dasharray="10 6"/>
+        <line x1="230" y1="180" x2="250" y2="180" stroke="rgba(59,111,232,0.6)" stroke-width="1.5"/>
+        <line x1="240" y1="170" x2="240" y2="190" stroke="rgba(59,111,232,0.6)" stroke-width="1.5"/>
+      </svg>
+      <div class="scan-line"></div>
+      <div class="corner-tl"></div><div class="corner-tr"></div>
+      <div class="corner-bl"></div><div class="corner-br"></div>
+      <div class="guide-label">👄 Open mouth · Position lesion in oval</div>
+    </div>
+  </div>
+  <p class="camera-tip">Open your mouth wide and position the area of concern inside the oval guide.</p>
+  <div class="camera-actions">
+    <button class="btn-cam-cancel" onclick="closeCamera()">✕ Cancel</button>
+    <button class="btn-capture" onclick="capturePhoto()" title="Capture"></button>
+    <button class="btn-flip" onclick="flipCamera()">🔄 Flip</button>
+  </div>
+  <canvas id="captureCanvas" style="display:none;"></canvas>
+</div>
+
+<!-- HEADER -->
+<nav style="background:#0d2257;position:sticky;top:0;z-index:50;border-bottom:1px solid rgba(255,255,255,0.08);">
+  <div style="max-width:1280px;margin:0 auto;padding:0 32px;height:60px;display:flex;align-items:center;justify-content:space-between;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,#3b6fe8,#60a5fa);border-radius:10px;display:flex;align-items:center;justify-content:center;">
+        <span class="iconify" data-icon="lucide:scan-face" data-width="18" style="color:white;"></span>
+      </div>
+      <div>
+        <div style="font-size:15px;font-weight:700;color:white;letter-spacing:-0.3px;">OralSense</div>
+        <div style="font-size:10px;color:rgba(255,255,255,0.45);letter-spacing:0.8px;text-transform:uppercase;margin-top:1px;">Clinical Decision Support</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:4px;background:rgba(255,255,255,0.08);padding:4px;border-radius:12px;">
+      <button onclick="switchTab('scan',this)" id="tabBtn-scan" class="tab-btn" style="padding:7px 18px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:'Inter',sans-serif;background:white;color:#0d2257;box-shadow:0 1px 3px rgba(13,34,87,0.10);">🔬 New Scan</button>
+      <button onclick="switchTab('slide',this)" id="tabBtn-slide" class="tab-btn" style="padding:7px 18px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:'Inter',sans-serif;background:transparent;color:rgba(255,255,255,0.7);">🧫 Slide Analysis</button>
+      <button onclick="switchTab('results',this)" id="tabBtn-results" class="tab-btn" style="padding:7px 18px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:'Inter',sans-serif;background:transparent;color:rgba(255,255,255,0.7);">📋 Results</button>
+      <button onclick="switchTab('history',this)" id="tabBtn-history" class="tab-btn" style="padding:7px 18px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:'Inter',sans-serif;background:transparent;color:rgba(255,255,255,0.7);">📁 Records</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <a href="http://127.0.0.1:5000/reminders" style="padding:7px 16px;background:rgba(239,68,68,0.2);color:white;border:1px solid rgba(239,68,68,0.4);border-radius:9px;font-size:12px;font-weight:600;text-decoration:none;">🔔 Reminders</a>
+      <a href="http://127.0.0.1:5000/history" style="padding:7px 16px;background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.8);border:1px solid rgba(255,255,255,0.15);border-radius:9px;font-size:12px;font-weight:500;text-decoration:none;">📋 Patient History</a>
+    </div>
+  </div>
+</nav>
+
+<div style="max-width:1280px;margin:0 auto;padding:32px;">
+
+  <!-- SCAN TAB -->
+  <div id="tab-scan" class="tab-panel">
+    <div style="display:grid;grid-template-columns:420px 1fr;gap:24px;align-items:start;">
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card">
+          <div class="card-header">
+            <span class="iconify" data-icon="lucide:image" data-width="15" style="color:#8a9ab8;"></span>
+            <span class="label-xs">Oral Image</span>
+          </div>
+          <div style="padding:18px;display:flex;flex-direction:column;gap:10px;">
+            <button onclick="openCamera()" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;background:linear-gradient(135deg,#0d2257,#1e4abf);color:white;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;box-shadow:0 3px 10px rgba(13,34,87,0.2);">
+              <span style="font-size:16px;">📷</span>Take Photo with Camera
+            </button>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="flex:1;height:1px;background:#e8edf5;"></div>
+              <span style="font-size:11px;color:#b8c5df;font-weight:500;">OR</span>
+              <div style="flex:1;height:1px;background:#e8edf5;"></div>
+            </div>
+            <div id="uploadZone" style="position:relative;border:2px dashed #d4dcf0;border-radius:12px;padding:22px 20px;text-align:center;cursor:pointer;background:#f8faff;">
+              <input type="file" id="imageInput" accept="image/*" onchange="handleImage(this)">
+              <div id="uploadPlaceholder">
+                <span class="iconify" data-icon="lucide:upload-cloud" data-width="28" style="color:#b8c5df;margin-bottom:8px;"></span>
+                <p style="font-size:13px;font-weight:600;color:#4a5c7a;margin-bottom:3px;">Drop image or click to upload</p>
+                <p style="font-size:11px;color:#9aaac4;">JPEG, PNG — Clinical intraoral photography</p>
+              </div>
+              <div id="uploadedName" style="display:none;font-size:13px;color:#1e4abf;font-weight:600;"></div>
+            </div>
+            <img id="previewImg" style="display:none;width:100%;border-radius:10px;max-height:200px;object-fit:cover;border:1px solid #e8edf5;" alt="Preview">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="iconify" data-icon="lucide:user" data-width="15" style="color:#8a9ab8;"></span>
+            <span class="label-xs">Patient Details</span>
+          </div>
+          <div style="padding:18px;display:flex;flex-direction:column;gap:12px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div><div class="label-xs" style="margin-bottom:6px;">Patient ID</div><input id="patientId" type="text" placeholder="e.g. PT-0042" class="input-field"></div>
+              <div><div class="label-xs" style="margin-bottom:6px;">Full Name</div><input id="patientName" type="text" placeholder="Patient name" class="input-field"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div><div class="label-xs" style="margin-bottom:6px;">Age</div><input id="age" type="number" value="40" min="1" max="120" class="input-field"></div>
+              <div><div class="label-xs" style="margin-bottom:6px;">Sex</div>
+                <select id="sex" class="input-field">
+                  <option value="1">Male</option><option value="0">Female</option><option value="0.5">Prefer not to say</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div><div class="label-xs" style="margin-bottom:6px;">Scan Date</div><input id="scanDate" type="date" class="input-field"></div>
+              <div><div class="label-xs" style="margin-bottom:6px;">Doctor</div><input id="doctor" type="text" placeholder="Dr. Name" class="input-field"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="iconify" data-icon="lucide:alert-triangle" data-width="15" style="color:#8a9ab8;"></span>
+            <span class="label-xs">Behavioral Risk Factors</span>
+          </div>
+          <div style="padding:18px;display:flex;flex-direction:column;gap:14px;">
+            <div>
+              <div class="label-xs" style="margin-bottom:8px;">Habits — select all that apply</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button class="toggle-pill" data-key="smoking" onclick="toggleRisk(this)">🚬 Smoking</button>
+                <button class="toggle-pill" data-key="chewing" onclick="toggleRisk(this)">🌿 Tobacco Chewing</button>
+                <button class="toggle-pill" data-key="arecanut" onclick="toggleRisk(this)">🥜 Areca Nut</button>
+                <button class="toggle-pill" data-key="alcohol" onclick="toggleRisk(this)">🍺 Alcohol</button>
+              </div>
+            </div>
+            <div><div class="label-xs" style="margin-bottom:6px;">Clinical Notes</div>
+              <textarea id="clinicalNotes" rows="3" placeholder="Observations, symptoms, referral reason..." class="input-field" style="resize:none;height:72px;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div id="alertBanner" style="display:none;padding:12px 16px;border-radius:10px;font-size:13px;border:1px solid;"></div>
+
+        <button id="analyzeBtn" onclick="runAnalysis()" class="btn-primary" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;">
+          <span class="iconify" data-icon="lucide:cpu" data-width="16" style="color:white;"></span>
+          <span id="btnText">Run AI Analysis</span>
+          <svg id="btnSpinner" style="display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;" class="spin" viewBox="0 0 24 24"></svg>
+        </button>
+      </div>
+
+      <div>
+        <div id="emptyState" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:420px;background:white;border-radius:16px;border:2px dashed #e0e8f5;">
+          <span class="iconify" data-icon="lucide:scan-search" data-width="52" style="color:#d4dcf0;margin-bottom:14px;"></span>
+          <p style="font-size:14px;font-weight:600;color:#8a9ab8;">Upload an image and run analysis</p>
+          <p style="font-size:12px;color:#b8c5df;margin-top:4px;">Results will appear here</p>
+        </div>
+        <div id="resultsArea" style="display:none;flex-direction:column;gap:16px;" class="fade-up">
+          <div id="verdictCard" style="border-radius:16px;padding:24px;border:1px solid;position:relative;overflow:hidden;">
+            <div id="verdictLabel" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;opacity:0.6;">Final Assessment</div>
+            <div id="verdictClass" style="font-size:32px;font-weight:700;letter-spacing:-0.5px;margin-bottom:6px;">—</div>
+            <div id="verdictDesc" style="font-size:13px;opacity:0.75;">—</div>
+            <div id="verdictBadge" style="position:absolute;top:20px;right:20px;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace;background:rgba(255,255,255,0.5);"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div class="card" style="padding:18px;">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:12px;"><div style="width:6px;height:6px;border-radius:50%;background:#3b6fe8;"></div><span class="label-xs">Image Model</span></div>
+              <div id="imgClass" style="font-size:17px;font-weight:700;margin-bottom:10px;">—</div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                <div style="flex:1;height:6px;background:#f0f4ff;border-radius:3px;overflow:hidden;"><div id="imgConfBar" style="height:100%;border-radius:3px;width:0%;transition:width 1.1s cubic-bezier(0.4,0,0.2,1);"></div></div>
+                <span id="imgConf" style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#5a6e8a;width:40px;text-align:right;">—</span>
+              </div>
+              <p id="imgUnc" style="font-size:11px;color:#8a9ab8;">Uncertainty: —</p>
+            </div>
+            <div class="card" style="padding:18px;">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:12px;"><div style="width:6px;height:6px;border-radius:50%;background:#8b5cf6;"></div><span class="label-xs">Multimodal Model</span></div>
+              <div id="multiClass" style="font-size:17px;font-weight:700;margin-bottom:10px;">—</div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                <div style="flex:1;height:6px;background:#f0f4ff;border-radius:3px;overflow:hidden;"><div id="multiConfBar" style="height:100%;border-radius:3px;width:0%;transition:width 1.1s cubic-bezier(0.4,0,0.2,1);"></div></div>
+                <span id="multiConf" style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#5a6e8a;width:40px;text-align:right;">—</span>
+              </div>
+              <p id="multiUnc" style="font-size:11px;color:#8a9ab8;">Uncertainty: —</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="iconify" data-icon="lucide:bar-chart-2" data-width="15" style="color:#8a9ab8;"></span><span class="label-xs">Class Probabilities — Image Model</span></div>
+            <div id="probBars" style="padding:18px;display:flex;flex-direction:column;gap:12px;"></div>
+          </div>
+          <div id="gradcamSection" style="display:none;" class="card">
+            <div class="card-header"><span class="iconify" data-icon="lucide:eye" data-width="15" style="color:#8a9ab8;"></span><span class="label-xs">Grad-CAM Explainability</span></div>
+            <img id="gradcamImg" style="width:100%;display:block;" alt="Grad-CAM">
+            <div style="padding:10px 18px;border-top:1px solid #f1f4fa;font-size:11px;color:#8a9ab8;display:flex;align-items:center;gap:6px;">
+              <span class="iconify" data-icon="lucide:info" data-width="12"></span>Highlighted regions indicate areas influencing the AI decision
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header" style="justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:8px;"><span class="iconify" data-icon="lucide:sliders-horizontal" data-width="15" style="color:#8a9ab8;"></span><span class="label-xs">SHAP — Risk Factor Contribution</span></div>
+              <button onclick="loadShap()" class="btn-secondary">Explain</button>
+            </div>
+            <div id="shapArea" style="padding:16px 18px;font-size:12px;color:#8a9ab8;">Click Explain to run SHAP analysis on metadata features.</div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button onclick="saveScan()" style="display:flex;align-items:center;gap:8px;padding:10px 20px;background:white;border:1.5px solid #d4dcf0;border-radius:10px;font-size:13px;font-weight:600;color:#2d3e5a;cursor:pointer;font-family:'Inter',sans-serif;" onmouseover="this.style.background='#f0f4ff'" onmouseout="this.style.background='white'">
+              <span class="iconify" data-icon="lucide:save" data-width="15" style="color:#3b6fe8;"></span>Save to Records
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE ANALYSIS TAB -->
+  <div id="tab-slide" class="tab-panel" style="display:none;">
+    <div style="margin-bottom:24px;">
+      <h2 style="font-size:22px;font-weight:700;color:#0d2257;letter-spacing:-0.3px;">🧫 Slide Analysis</h2>
+      <p style="font-size:13px;color:#7a8eac;margin-top:4px;">Histopathological microscopic slide analysis</p>
+    </div>
+    <div style="display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:start;">
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card">
+          <div class="card-header">
+            <span class="iconify" data-icon="lucide:microscope" data-width="15" style="color:#3b6fe8;"></span>
+            <span class="label-xs" style="color:#3b6fe8;">Slide Image</span>
+          </div>
+          <div style="padding:18px;">
+            <div class="histo-upload-zone" id="histoUploadZone">
+              <input type="file" id="histoImageInput" accept="image/*" onchange="handleHistoImage(this)">
+              <div id="histoUploadPlaceholder">
+                <span class="iconify" data-icon="lucide:microscope" data-width="32" style="color:#b8c5df;margin-bottom:10px;"></span>
+                <p style="font-size:13px;font-weight:600;color:#4a5c7a;margin-bottom:3px;">Upload Microscope Slide</p>
+                <p style="font-size:11px;color:#9aaac4;">H&amp;E stained histopathology image</p>
+              </div>
+              <div id="histoUploadedName" style="display:none;font-size:13px;color:#1e4abf;font-weight:600;"></div>
+            </div>
+            <img id="histoPreviewImg" style="display:none;width:100%;border-radius:10px;margin-top:12px;max-height:220px;object-fit:cover;border:2px solid #e0e8f5;" alt="Slide Preview">
+          </div>
+        </div>
+
+        <div id="histoAlertBanner" style="display:none;padding:12px 16px;border-radius:10px;font-size:13px;border:1px solid;"></div>
+
+        <button id="histoAnalyzeBtn" onclick="runHistoAnalysis()" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;background:linear-gradient(135deg,#0d2257,#1e4abf);color:white;border:none;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;box-shadow:0 4px 14px rgba(13,34,87,0.25);">
+          <span class="iconify" data-icon="lucide:flask-conical" data-width="16" style="color:white;"></span>
+          <span id="histoBtnText">Run Ensemble Analysis</span>
+          <svg id="histoBtnSpinner" style="display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;" class="spin" viewBox="0 0 24 24"></svg>
+        </button>
+      </div>
+
+      <div>
+        <div id="histoEmptyState" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:420px;background:white;border-radius:16px;border:2px dashed #e0e8f5;">
+          <span class="iconify" data-icon="lucide:microscope" data-width="52" style="color:#d4dcf0;margin-bottom:14px;"></span>
+          <p style="font-size:14px;font-weight:600;color:#8a9ab8;">Upload a slide and run ensemble analysis</p>
+        </div>
+
+        <div id="histoResultsArea" style="display:none;flex-direction:column;gap:16px;" class="fade-up">
+          <div id="histoVerdictCard" style="border-radius:16px;padding:24px;border:1px solid;position:relative;">
+            <div id="histoVerdictLabel" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;opacity:0.6;">Ensemble Result</div>
+            <div id="histoVerdictClass" style="font-size:36px;font-weight:700;letter-spacing:-0.5px;margin-bottom:6px;">—</div>
+            <div id="histoVerdictDesc" style="font-size:13px;opacity:0.8;">—</div>
+            <div id="histoVerdictBadge" style="position:absolute;top:20px;right:20px;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace;"></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+            <div class="card" style="padding:18px;text-align:center;">
+              <div class="label-xs" style="margin-bottom:8px;">Ensemble Confidence</div>
+              <div id="histoConfVal" style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#1e4abf;">—</div>
+            </div>
+            <div class="card" style="padding:18px;text-align:center;">
+              <div class="label-xs" style="margin-bottom:8px;">OC Probability</div>
+              <div id="histoOsccProb" style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#ef4444;">—</div>
+            </div>
+            <div class="card" style="padding:18px;text-align:center;">
+              <div class="label-xs" style="margin-bottom:8px;">Uncertainty</div>
+              <div id="histoUncVal" style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#f59e0b;">—</div>
+              <div id="histoUncLabel" style="font-size:11px;color:#8a9ab8;margin-top:4px;">—</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="iconify" data-icon="lucide:bar-chart-2" data-width="15" style="color:#8a9ab8;"></span>
+              <span class="label-xs">Ensemble Voting — Individual Model Predictions</span>
+            </div>
+            <div id="histoVotesArea" style="padding:18px;display:flex;flex-direction:column;gap:14px;"></div>
+          </div>
+
+          <div id="histoGradcamSection" style="display:none;" class="card">
+            <div class="card-header">
+              <span class="iconify" data-icon="lucide:eye" data-width="15" style="color:#8a9ab8;"></span>
+              <span class="label-xs">Grad-CAM — Cell Region Activation Map</span>
+            </div>
+            <img id="histoGradcamImg" style="width:100%;display:block;" alt="Slide Grad-CAM">
+            <div style="padding:10px 18px;border-top:1px solid #f1f4fa;font-size:11px;color:#8a9ab8;display:flex;align-items:center;gap:6px;">
+              <span class="iconify" data-icon="lucide:info" data-width="12"></span>
+              Red/yellow regions indicate cancerous cell patterns detected by the model
+            </div>
+          </div>
+
+          <div style="background:#f8faff;border:1px solid #e8edf5;border-left:4px solid #3b6fe8;border-radius:12px;padding:16px 18px;">
+            <div style="font-size:12px;font-weight:700;color:#1e4abf;margin-bottom:6px;">🔬 For Pathologists</div>
+            <div style="font-size:12px;color:#3b6fe8;line-height:1.6;" id="histoClinicalNote">This AI result is a decision support tool. Final diagnosis must be confirmed by a qualified pathologist reviewing the complete slide.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS TAB -->
+  <div id="tab-results" class="tab-panel" style="display:none;">
+    <div style="margin-bottom:24px;">
+      <h2 style="font-size:22px;font-weight:700;color:#0d2257;letter-spacing:-0.3px;">Scan Results</h2>
+      <p style="font-size:13px;color:#7a8eac;margin-top:4px;">Current session analysis output</p>
+    </div>
+    <div id="resultsTabEmpty" style="background:white;border-radius:16px;border:2px dashed #e0e8f5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 40px;">
+      <span class="iconify" data-icon="lucide:clipboard-list" data-width="44" style="color:#d4dcf0;margin-bottom:14px;"></span>
+      <p style="font-size:13px;color:#8a9ab8;">No scan has been run yet. Go to New Scan to begin.</p>
+    </div>
+    <div id="resultsTabContent" style="display:none;" class="card">
+      <div style="padding:28px;" id="resultsTabBody"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="tab-history" class="tab-panel" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h2 style="font-size:22px;font-weight:700;color:#0d2257;letter-spacing:-0.3px;">Patient Records</h2>
+        <p style="font-size:13px;color:#7a8eac;margin-top:4px;">All saved scans and longitudinal risk tracking</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <div style="position:relative;">
+          <span class="iconify" data-icon="lucide:search" data-width="14" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#8a9ab8;"></span>
+          <input id="historySearch" type="text" placeholder="Search patient..." oninput="searchHistory(this.value)" class="input-field" style="padding-left:34px;width:220px;">
+        </div>
+        <button onclick="loadHistory()" class="btn-secondary" style="display:flex;align-items:center;gap:6px;">
+          <span class="iconify" data-icon="lucide:refresh-cw" data-width="13"></span>Refresh
+        </button>
+      </div>
+    </div>
+    <div class="card" style="overflow:hidden;">
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+          <thead>
+            <tr style="border-bottom:1px solid #f1f4fa;background:#f8faff;">
+              <th style="padding:12px 20px;text-align:left;" class="label-xs">Patient ID</th>
+              <th style="padding:12px 20px;text-align:left;" class="label-xs">Name</th>
+              <th style="padding:12px 20px;text-align:left;" class="label-xs">Age</th>
+              <th style="padding:12px 20px;text-align:left;" class="label-xs">Last Scan</th>
+              <th style="padding:12px 20px;text-align:left;" class="label-xs">Latest Risk</th>
+              <th style="padding:12px 20px;text-align:left;" class="label-xs">Scans</th>
+              <th style="padding:12px 20px;text-align:left;" class="label-xs">Action</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="7" style="text-align:center;padding:48px;color:#8a9ab8;font-size:13px;">Loading records…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const risks = { smoking:0, chewing:0, arecanut:0, alcohol:0 };
+let lastResult = null;
+let allPatients = [];
+let cameraStream = null;
+let facingMode = 'environment';
+
+document.getElementById('scanDate').value = new Date().toISOString().split('T')[0];
+
+async function openCamera() {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode, width:{ideal:1280}, height:{ideal:960} }, audio:false });
+    document.getElementById('cameraVideo').srcObject = cameraStream;
+    document.getElementById('cameraModal').classList.add('show');
+  } catch(err) { alert('Camera access denied.\n\n' + err.message); }
+}
+function closeCamera() {
+  if (cameraStream) { cameraStream.getTracks().forEach(t=>t.stop()); cameraStream=null; }
+  document.getElementById('cameraModal').classList.remove('show');
+}
+async function flipCamera() {
+  facingMode = facingMode==='environment'?'user':'environment';
+  if (cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video:{facingMode,width:{ideal:1280},height:{ideal:960}}, audio:false });
+    document.getElementById('cameraVideo').srcObject = cameraStream;
+  } catch(err) { alert('Could not switch camera: '+err.message); }
+}
+function capturePhoto() {
+  const video=document.getElementById('cameraVideo'), canvas=document.getElementById('captureCanvas');
+  canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+  canvas.getContext('2d').drawImage(video,0,0);
+  canvas.toBlob(blob=>{
+    const file=new File([blob],'camera_capture.jpg',{type:'image/jpeg'});
+    const dt=new DataTransfer(); dt.items.add(file);
+    document.getElementById('imageInput').files=dt.files;
+    const url=URL.createObjectURL(blob);
+    document.getElementById('previewImg').src=url;
+    document.getElementById('previewImg').style.display='block';
+    document.getElementById('uploadPlaceholder').style.display='none';
+    document.getElementById('uploadedName').textContent='📷 Camera capture';
+    document.getElementById('uploadedName').style.display='block';
+    closeCamera();
+  },'image/jpeg',0.92);
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.style.display='none');
+  document.querySelectorAll('.tab-btn').forEach(b=>{
+    b.style.background='transparent';
+    b.style.color='rgba(255,255,255,0.65)';
+    b.style.boxShadow='none';
+  });
+  document.getElementById('tab-'+name).style.display='block';
+  btn.style.background='white';
+  btn.style.color='#0d2257';
+  btn.style.boxShadow='0 1px 3px rgba(13,34,87,0.12)';
+  if (name==='history') loadHistory();
+}
+
+function handleImage(input) {
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    document.getElementById('previewImg').src=e.target.result;
+    document.getElementById('previewImg').style.display='block';
+    document.getElementById('uploadPlaceholder').style.display='none';
+    document.getElementById('uploadedName').textContent='✓ '+file.name;
+    document.getElementById('uploadedName').style.display='block';
+  };
+  reader.readAsDataURL(file);
+}
+
+const zone=document.getElementById('uploadZone');
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.style.borderColor='#3b6fe8';zone.style.background='#f0f4ff';});
+zone.addEventListener('dragleave',()=>{zone.style.borderColor='#d4dcf0';zone.style.background='#f8faff';});
+zone.addEventListener('drop',e=>{
+  e.preventDefault();zone.style.borderColor='#d4dcf0';zone.style.background='#f8faff';
+  const file=e.dataTransfer.files[0];
+  if(file){document.getElementById('imageInput').files=e.dataTransfer.files;handleImage(document.getElementById('imageInput'));}
+});
+
+function handleHistoImage(input) {
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    document.getElementById('histoPreviewImg').src=e.target.result;
+    document.getElementById('histoPreviewImg').style.display='block';
+    document.getElementById('histoUploadPlaceholder').style.display='none';
+    document.getElementById('histoUploadedName').textContent='🔬 '+file.name;
+    document.getElementById('histoUploadedName').style.display='block';
+  };
+  reader.readAsDataURL(file);
+}
+
+const histoZone=document.getElementById('histoUploadZone');
+histoZone.addEventListener('dragover',e=>{e.preventDefault();histoZone.style.borderColor='#3b6fe8';histoZone.style.background='#f0f4ff';});
+histoZone.addEventListener('dragleave',()=>{histoZone.style.borderColor='#d4dcf0';histoZone.style.background='#f8faff';});
+histoZone.addEventListener('drop',e=>{
+  e.preventDefault();histoZone.style.borderColor='#d4dcf0';histoZone.style.background='#f8faff';
+  const file=e.dataTransfer.files[0];
+  if(file){document.getElementById('histoImageInput').files=e.dataTransfer.files;handleHistoImage(document.getElementById('histoImageInput'));}
+});
+
+function toggleRisk(btn) {
+  const key=btn.dataset.key;
+  risks[key]=risks[key]?0:1;
+  btn.classList.toggle('active',!!risks[key]);
+}
+
+function showAlert(msg,type='error') {
+  const el=document.getElementById('alertBanner');
+  if(type==='error'){el.style.background='#fff1f2';el.style.borderColor='#fecaca';el.style.color='#be123c';}
+  else{el.style.background='#f0fdf4';el.style.borderColor='#bbf7d0';el.style.color='#15803d';}
+  el.innerHTML=(type==='error'?'⚠️ ':'✅ ')+msg;
+  el.style.display='flex';
+  setTimeout(()=>el.style.display='none',5000);
+}
+
+function showHistoAlert(msg,type='error') {
+  const el=document.getElementById('histoAlertBanner');
+  if(type==='error'){el.style.background='#fff1f2';el.style.borderColor='#fecaca';el.style.color='#be123c';}
+  else{el.style.background='#f0fdf4';el.style.borderColor='#bbf7d0';el.style.color='#15803d';}
+  el.innerHTML=(type==='error'?'⚠️ ':'✅ ')+msg;
+  el.style.display='block';
+  setTimeout(()=>el.style.display='none',6000);
+}
+
+const rk = {
+  normal:{bg:'#f0fdf4',border:'#bbf7d0',text:'#14532d',bar:'#22c55e',badge:'rgba(34,197,94,0.15)'},
+  low:   {bg:'#fffbeb',border:'#fde68a',text:'#92400e',bar:'#f59e0b',badge:'rgba(245,158,11,0.15)'},
+  medium:{bg:'#fff7ed',border:'#fed7aa',text:'#9a3412',bar:'#f97316',badge:'rgba(249,115,22,0.15)'},
+  high:  {bg:'#fff1f2',border:'#fecaca',text:'#9f1239',bar:'#ef4444',badge:'rgba(239,68,68,0.15)'},
+};
+const classColors={Normal:'#22c55e',OC:'#ef4444',OPMD:'#f97316',Variations:'#f59e0b'};
+
+async function runAnalysis() {
+  const imageInput=document.getElementById('imageInput');
+  if(!imageInput.files[0]){showAlert('Please upload an oral image or take a photo first.');return;}
+  const btn=document.getElementById('analyzeBtn');
+  btn.disabled=true;
+  document.getElementById('btnText').textContent='Analyzing…';
+  document.getElementById('btnSpinner').style.display='block';
+  const fd=new FormData();
+  fd.append('image',imageInput.files[0]);
+  fd.append('age',document.getElementById('age').value);
+  fd.append('sex',document.getElementById('sex').value);
+  fd.append('smoking',risks.smoking);
+  fd.append('chewing',risks.chewing);
+  fd.append('arecanut',risks.arecanut);
+  fd.append('alcohol',risks.alcohol);
+  try {
+    const res=await fetch('http://127.0.0.1:5000/predict',{method:'POST',body:fd});
+    if(!res.ok) throw new Error('Server error '+res.status);
+    const data=await res.json();
+    if(data.error) throw new Error(data.error);
+    lastResult=data;
+    renderResults(data);
+  } catch(err){showAlert('Analysis failed: '+err.message);}
+  finally{
+    btn.disabled=false;
+    document.getElementById('btnText').textContent='Run AI Analysis';
+    document.getElementById('btnSpinner').style.display='none';
+  }
+}
+
+function renderResults(data) {
+  const img=data.image_only, multi=data.multimodal, rc=rk[multi.risk_key]||rk.normal;
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('resultsArea').style.display='flex';
+  const vc=document.getElementById('verdictCard');
+  vc.style.background=rc.bg; vc.style.borderColor=rc.border;
+  document.getElementById('verdictLabel').style.color=rc.text;
+  document.getElementById('verdictClass').style.color=rc.text;
+  document.getElementById('verdictClass').textContent=multi.class;
+  document.getElementById('verdictDesc').style.color=rc.text;
+  document.getElementById('verdictDesc').textContent=multi.desc;
+  document.getElementById('verdictBadge').style.color=rc.text;
+  document.getElementById('verdictBadge').style.background=rc.badge;
+  document.getElementById('verdictBadge').textContent=multi.risk+' Risk · '+multi.confidence.toFixed(1)+'%';
+  document.getElementById('imgClass').textContent=img.class;
+  document.getElementById('imgClass').style.color=classColors[img.class]||'#1a2744';
+  document.getElementById('imgConf').textContent=img.confidence.toFixed(1)+'%';
+  document.getElementById('imgUnc').textContent='Uncertainty: '+img.uncertainty_label+' ('+img.uncertainty.toFixed(1)+'%)';
+  const imgBar=document.getElementById('imgConfBar');
+  imgBar.style.background=classColors[img.class]||'#3b6fe8';
+  setTimeout(()=>imgBar.style.width=img.confidence+'%',80);
+  document.getElementById('multiClass').textContent=multi.class;
+  document.getElementById('multiClass').style.color=rc.text;
+  document.getElementById('multiConf').textContent=multi.confidence.toFixed(1)+'%';
+  document.getElementById('multiUnc').textContent='Uncertainty: '+multi.uncertainty_label+' ('+multi.uncertainty.toFixed(1)+'%)';
+  const multiBar=document.getElementById('multiConfBar');
+  multiBar.style.background=rc.bar;
+  setTimeout(()=>multiBar.style.width=multi.confidence+'%',80);
+  document.getElementById('probBars').innerHTML=Object.entries(img.probs).map(([cls,pct])=>`
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span style="width:72px;font-size:12px;color:#5a6e8a;flex-shrink:0;">${cls}</span>
+      <div style="flex:1;height:7px;background:#f0f4ff;border-radius:4px;overflow:hidden;"><div id="pb-${cls}" style="height:100%;border-radius:4px;background:${classColors[cls]||'#3b6fe8'};width:0%;transition:width 1.1s cubic-bezier(0.4,0,0.2,1);"></div></div>
+      <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#8a9ab8;width:38px;text-align:right;">${pct.toFixed(1)}%</span>
+    </div>`).join('');
+  setTimeout(()=>Object.entries(img.probs).forEach(([cls,pct])=>{const el=document.getElementById('pb-'+cls);if(el)el.style.width=pct+'%';}),150);
+  if(data.gradcam){
+    document.getElementById('gradcamImg').src='data:image/jpeg;base64,'+data.gradcam;
+    document.getElementById('gradcamSection').style.display='block';
+  }
+  if(multi.uncertainty>10||img.uncertainty>10){
+    const ab=document.getElementById('alertBanner');
+    ab.style.display='block';
+    ab.style.background='#fffbeb';
+    ab.style.borderColor='#fde68a';
+    ab.style.color='#92400e';
+    ab.innerHTML='⚠️ <strong>High Uncertainty</strong> — Manual clinical review recommended before diagnosis.';
+  }
+  document.getElementById('resultsTabEmpty').style.display='none';
+  document.getElementById('resultsTabContent').style.display='block';
+  document.getElementById('resultsTabBody').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-bottom:24px;">
+      <div><div class="label-xs" style="margin-bottom:6px;">Final Diagnosis</div><div style="font-size:26px;font-weight:700;color:${rc.text};">${multi.class}</div><div style="font-size:12px;color:#7a8eac;margin-top:4px;">${multi.desc}</div></div>
+      <div><div class="label-xs" style="margin-bottom:6px;">Risk Level</div><div style="font-size:26px;font-weight:700;color:${rc.text};">${multi.risk}</div><div style="font-size:12px;color:#7a8eac;margin-top:4px;">MC Dropout · ${data.mc_runs} runs</div></div>
+      <div><div class="label-xs" style="margin-bottom:6px;">Confidence</div><div style="font-size:26px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#0d2257;">${multi.confidence.toFixed(1)}%</div><div style="font-size:12px;color:#7a8eac;margin-top:4px;">Uncertainty: ${multi.uncertainty_label}</div></div>
+    </div>
+    ${data.gradcam?`<img src="data:image/jpeg;base64,${data.gradcam}" style="width:100%;border-radius:12px;max-height:300px;object-fit:cover;border:1px solid #e8edf5;">`:''}`;
+}
+
+async function runHistoAnalysis() {
+  const input = document.getElementById('histoImageInput');
+  if (!input.files[0]) {
+    showHistoAlert('Please upload a slide image first.');
+    return;
+  }
+  const btn = document.getElementById('histoAnalyzeBtn');
+  btn.disabled = true;
+  document.getElementById('histoBtnText').textContent = 'Running Ensemble…';
+  document.getElementById('histoBtnSpinner').style.display = 'block';
+  document.getElementById('histoEmptyState').style.display = 'none';
+  document.getElementById('histoResultsArea').style.display = 'none';
+  const fd = new FormData();
+  fd.append('image', input.files[0]);
+  try {
+    const res = await fetch('http://127.0.0.1:5000/predict_histo_ensemble', {
+      method: 'POST',
+      body: fd
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || ('Server error ' + res.status));
+    if (data.error) throw new Error(data.error);
+    renderHistoResults(data);
+  } catch (err) {
+    showHistoAlert('Analysis failed: ' + err.message);
+    document.getElementById('histoEmptyState').style.display = 'flex';
+  } finally {
+    btn.disabled = false;
+    document.getElementById('histoBtnText').textContent = 'Run Ensemble Analysis';
+    document.getElementById('histoBtnSpinner').style.display = 'none';
+  }
+}
+function renderHistoResults(data) {
+  const cls = String(data.class || '').trim().toUpperCase();
+  const isOSCC = cls === 'OSCC' || cls === 'OC' || cls.includes('CANCER');
+
+  const bg = isOSCC ? '#fff1f2' : '#f0fdf4';
+  const border = isOSCC ? '#fecaca' : '#bbf7d0';
+  const text = isOSCC ? '#9f1239' : '#14532d';
+  const badge = isOSCC ? 'rgba(239,68,68,0.15)' : 'rgba(34,197,94,0.15)';
+  const icon = isOSCC ? '🔴' : '✅';
+
+  document.getElementById('histoResultsArea').style.display = 'flex';
+  const vc = document.getElementById('histoVerdictCard');
+  vc.style.background = bg;
+  vc.style.borderColor = border;
+
+  document.getElementById('histoVerdictLabel').style.color = text;
+  document.getElementById('histoVerdictClass').style.color = text;
+  document.getElementById('histoVerdictClass').textContent = icon + ' ' + (isOSCC ? 'OSCC' : 'Normal');
+
+  document.getElementById('histoVerdictDesc').style.color = text;
+  document.getElementById('histoVerdictDesc').textContent = data.desc;
+
+  document.getElementById('histoVerdictBadge').style.color = text;
+  document.getElementById('histoVerdictBadge').style.background = badge;
+  document.getElementById('histoVerdictBadge').textContent =
+    data.confidence.toFixed(1) + '% confidence · ' + data.models_used + ' models';
+
+  document.getElementById('histoConfVal').textContent = data.confidence.toFixed(1) + '%';
+  document.getElementById('histoConfVal').style.color = isOSCC ? '#ef4444' : '#22c55e';
+  document.getElementById('histoOsccProb').textContent = data.oscc_probability.toFixed(1) + '%';
+  document.getElementById('histoUncVal').textContent = data.uncertainty.toFixed(1) + '%';
+  document.getElementById('histoUncLabel').textContent = data.uncertainty_label + ' uncertainty';
+
+  document.getElementById('histoVotesArea').innerHTML = data.model_votes.map(v => {
+    const vIsOSCC = v.oscc_prob >= 50;
+    const vColor = vIsOSCC ? '#ef4444' : '#22c55e';
+    return `
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:100px;font-size:12px;font-weight:600;color:#1a2744;flex-shrink:0;">${v.name}</div>
+        <div style="flex:1;height:8px;background:#f0f4ff;border-radius:4px;overflow:hidden;">
+          <div class="vote-bar" id="vb-${v.name.replace(/\s/g,'')}" style="height:100%;border-radius:4px;background:${vColor};width:0%;"></div>
+        </div>
+        <span style="font-size:12px;font-family:'JetBrains Mono',monospace;color:${vColor};font-weight:700;width:52px;text-align:right;">${v.oscc_prob.toFixed(1)}%</span>
+        <span style="font-size:11px;padding:2px 8px;border-radius:10px;background:${vIsOSCC ? '#fff1f2' : '#f0fdf4'};color:${vColor};font-weight:600;">${vIsOSCC ? 'OSCC' : 'Normal'}</span>
+      </div>`;
+  }).join('');
+
+  setTimeout(() => data.model_votes.forEach(v => {
+    const el = document.getElementById('vb-' + v.name.replace(/\s/g, ''));
+    if (el) el.style.width = v.oscc_prob + '%';
+  }), 150);
+
+  if (data.gradcam) {
+    document.getElementById('histoGradcamImg').src = 'data:image/jpeg;base64,' + data.gradcam;
+    document.getElementById('histoGradcamSection').style.display = 'block';
+  }
+
+  document.getElementById('histoClinicalNote').textContent = isOSCC
+    ? 'OSCC detected with ' + data.confidence.toFixed(1) + '% ensemble confidence. Pathologist review and clinical correlation recommended. This is a decision support tool only.'
+    : 'No malignant features detected. Normal oral epithelium pattern observed. Confidence: ' + data.confidence.toFixed(1) + '%. Continue routine monitoring as clinically indicated.';
+
+  if (data.uncertainty > 10) {
+    showHistoAlert('High uncertainty (' + data.uncertainty.toFixed(1) + '%) — Pathologist review strongly recommended.', 'error');
+  } else if (isOSCC) {
+    showHistoAlert('OSCC detected — Immediate pathologist review recommended.', 'error');
+  } else {
+    showHistoAlert('Normal tissue detected across all models.', 'success');
+  }
+}
+
+
+async function loadShap() {
+  const area=document.getElementById('shapArea');
+  area.innerHTML='<span style="font-size:12px;color:#8a9ab8;">Running SHAP analysis… (~30s)</span>';
+  try {
+    const res=await fetch('http://127.0.0.1:5000/shap_explain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({age:document.getElementById('age').value,sex:document.getElementById('sex').value,...risks})});
+    const data=await res.json();
+    if(data.error) throw new Error(data.error);
+    const maxV=Math.max(...data.shap_values.map(Math.abs))||1;
+    area.innerHTML='<div style="display:flex;flex-direction:column;gap:10px;">'+data.feature_names.map((name,i)=>{
+      const v=data.shap_values[i],pct=Math.abs(v)/maxV*40;
+      return `<div style="display:flex;align-items:center;gap:10px;"><span style="width:78px;font-size:12px;color:#5a6e8a;flex-shrink:0;">${name}</span><div style="flex:1;height:7px;background:#f0f4ff;border-radius:4px;position:relative;"><div style="position:absolute;top:0;bottom:0;border-radius:4px;background:${v>=0?'#ef4444':'#22c55e'};${v>=0?'left:50%':'right:50%'};width:${pct}%;"></div></div><span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#8a9ab8;width:48px;text-align:right;">${v>=0?'+':''}${v.toFixed(3)}</span></div>`;
+    }).join('')+'</div><p style="font-size:11px;color:#8a9ab8;margin-top:12px;padding-top:12px;border-top:1px solid #f1f4fa;">🔴 Red = increases risk &nbsp;·&nbsp; 🟢 Green = reduces risk &nbsp;·&nbsp; Predicted: <strong style="color:#1a2744;">'+data.predicted_class+'</strong></p>';
+  } catch(err){area.innerHTML=`<span style="font-size:12px;color:#ef4444;">SHAP failed: ${err.message}</span>`;}
+}
+
+async function saveScan() {
+  if(!lastResult){showAlert('Run an analysis first.');return;}
+  const pid=document.getElementById('patientId').value.trim();
+  if(!pid){showAlert('Please enter a Patient ID before saving.');return;}
+  try {
+    const sexVal=document.getElementById('sex').value;
+    const res=await fetch('http://127.0.0.1:5000/save_scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      patient_id:pid,
+      name:document.getElementById('patientName').value,
+      age:document.getElementById('age').value,
+      sex:sexVal==='1'?'Male':sexVal==='0'?'Female':'Other',
+      scan_date:document.getElementById('scanDate').value,
+      doctor:document.getElementById('doctor').value,
+      department:'',
+      clinical_notes:document.getElementById('clinicalNotes').value,
+      ...risks,
+      image_only:lastResult.image_only,
+      multimodal:lastResult.multimodal,
+      gradcam:lastResult.gradcam
+    })});
+    const data=await res.json();
+    if(data.error) throw new Error(data.error);
+    showAlert('Scan saved successfully.','success');
+    if(data.risk_increased) setTimeout(()=>showAlert('⚠️ Risk has increased since last scan — immediate review recommended.'),1200);
+  } catch(err){showAlert('Save failed: '+err.message);}
+}
+
+async function loadHistory() {
+  try {
+    const res=await fetch('http://127.0.0.1:5000/patients');
+    const data=await res.json();
+    allPatients=data.patients||[];
+    renderHistory(allPatients);
+  } catch {
+    document.getElementById('historyBody').innerHTML='<tr><td colspan="7" style="text-align:center;padding:40px;color:#ef4444;font-size:13px;">Could not connect to server.</td></tr>';
+  }
+}
+
+function searchHistory(q) {
+  renderHistory(allPatients.filter(p=>(p.patient_id||'').toLowerCase().includes(q.toLowerCase())||(p.name||'').toLowerCase().includes(q.toLowerCase())));
+}
+
+function renderHistory(patients) {
+  const rs={
+    normal:{bg:'#f0fdf4',color:'#14532d',border:'#bbf7d0',label:'Normal'},
+    low:   {bg:'#fffbeb',color:'#92400e',border:'#fde68a',label:'Low-Med'},
+    medium:{bg:'#fff7ed',color:'#9a3412',border:'#fed7aa',label:'Medium'},
+    high:  {bg:'#fff1f2',color:'#9f1239',border:'#fecaca',label:'High'}
+  };
+  if(!patients.length){
+    document.getElementById('historyBody').innerHTML='<tr><td colspan="7" style="text-align:center;padding:48px;color:#8a9ab8;font-size:13px;">No records found.</td></tr>';
+    return;
+  }
+  document.getElementById('historyBody').innerHTML=patients.map((p,i)=>{
+    const r=rs[p.latest_risk]||rs.normal;
+    return `<tr style="border-bottom:1px solid #f1f4fa;${i%2===0?'':'background:#f8faff;'}">
+      <td style="padding:13px 20px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#1e4abf;font-weight:600;">${p.patient_id}</td>
+      <td style="padding:13px 20px;font-size:13px;color:#1a2744;font-weight:500;">${p.name||'—'}</td>
+      <td style="padding:13px 20px;font-size:13px;color:#5a6e8a;">${p.age||'—'}</td>
+      <td style="padding:13px 20px;font-size:12px;color:#8a9ab8;">${p.last_scan?p.last_scan.split('T')[0]:'—'}</td>
+      <td style="padding:13px 20px;"><span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;background:${r.bg};color:${r.color};border:1px solid ${r.border};">● ${r.label}</span></td>
+      <td style="padding:13px 20px;font-size:13px;font-family:'JetBrains Mono',monospace;color:#5a6e8a;">${p.scan_count}</td>
+      <td style="padding:13px 20px;"><button onclick="window.open('/patient_history/' + encodeURIComponent(p.patient_id), '_blank')" class="btn-secondary">View</button></td>
+    </tr>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

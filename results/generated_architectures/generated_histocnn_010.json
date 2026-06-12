@@ -1,0 +1,163 @@
+{
+  "model_name": "generated_histocnn_010",
+  "seed": 52,
+  "input_shape": [
+    224,
+    224,
+    3
+  ],
+  "num_classes": 1,
+  "pretrained": false,
+  "weights_path": "",
+  "blocks": [
+    {
+      "op": "conv_block",
+      "filters": 48,
+      "kernel_size": 5,
+      "activation": "gelu",
+      "batch_norm": true,
+      "dropout": 0.2,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "conv_block",
+      "filters": 48,
+      "kernel_size": 3,
+      "activation": "relu",
+      "batch_norm": true,
+      "dropout": 0.2,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "conv_block",
+      "filters": 64,
+      "kernel_size": 5,
+      "activation": "gelu",
+      "batch_norm": true,
+      "dropout": 0.3,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "pool",
+      "type": "max",
+      "size": 2,
+      "stride": 2,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "conv_block",
+      "filters": 128,
+      "kernel_size": 5,
+      "activation": "gelu",
+      "batch_norm": true,
+      "dropout": 0.0,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "pool",
+      "type": "max",
+      "size": 2,
+      "stride": 2,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "conv_block",
+      "filters": 128,
+      "kernel_size": 3,
+      "activation": "gelu",
+      "batch_norm": true,
+      "dropout": 0.1,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "pool",
+      "type": "avg",
+      "size": 2,
+      "stride": 2,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "conv_block",
+      "filters": 128,
+      "kernel_size": 5,
+      "activation": "relu",
+      "batch_norm": true,
+      "dropout": 0.0,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "conv_block",
+      "filters": 128,
+      "kernel_size": 3,
+      "activation": "gelu",
+      "batch_norm": true,
+      "dropout": 0.3,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "pool",
+      "type": "avg",
+      "size": 2,
+      "stride": 2,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "conv_block",
+      "filters": 128,
+      "kernel_size": 3,
+      "activation": "gelu",
+      "batch_norm": true,
+      "dropout": 0.25,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "conv_block",
+      "filters": 128,
+      "kernel_size": 5,
+      "activation": "relu",
+      "batch_norm": true,
+      "dropout": 0.15,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "conv_block",
+      "filters": 128,
+      "kernel_size": 7,
+      "activation": "gelu",
+      "batch_norm": true,
+      "dropout": 0.25,
+      "parallel": false,
+      "skip_from": null
+    },
+    {
+      "op": "pool",
+      "type": "avg",
+      "size": 2,
+      "stride": 2,
+      "parallel": false,
+      "skip_from": null
+    }
+  ],
+  "head": {
+    "type": "plain_binary",
+    "global_pool": "gap",
+    "dense_units": 32,
+    "dense_activation": "relu",
+    "dropout": 0.2,
+    "output_activation": "sigmoid",
+    "prototype_mode": false
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "model_name": "generated_histocnn_002",
+  "config_file": "C:\\Users\\Sruti Sivashankar\\OneDrive\\Desktop\\oral_cancer_ai\\results\\generated_architectures\\generated_histocnn_002.json",
+  "saved_model_path": "C:\\Users\\Sruti Sivashankar\\OneDrive\\Desktop\\oral_cancer_ai\\models\\generated\\generated_histocnn_002.keras",
+  "seed": 44,
+  "training": {
+    "epochs": 12,
+    "batch_size": 32,
+    "optimizer": "Adam(5e-5)",
+    "loss": "binary_crossentropy",
+    "class_weight": {
+      "0": 1.0411764705882354,
+      "1": 0.9619565217391305
+    }
+  },
+  "dataset": {
+    "train_count": 3894,
+    "val_count": 649,
+    "test_count": 649,
+    "train_sha256": "443b8e49f0697bf0bde44bed3b85f1a309ca2b0f41f3f499774168fc4ee3eefd",
+    "val_sha256": "f6ba67d2baf3ee56a955e57df6b291f9608b213cdf76b7578a2263db297c9721",
+    "test_sha256": "04188399719a7a7c19953320d3fcaf1db87893a9d0218c5ba8a0cc150df07072"
+  },
+  "metrics": {
+    "val_auc": 0.8222723122574755,
+    "val_f1": 0.7182320441988951,
+    "test_auc": 0.8513562352583124,
+    "test_f1": 0.7250280583613917,
+    "best_val_auc_from_fit": 0.8222865462303162
+  },
+  "compliance": {
+    "pretrained": false,
+    "transfer_learning": false,
+    "forbidden_check_passed": true
+  },
+  "git_commit": "unknown"
+}

@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OralSense — Habit Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:#0d2257; --blue:#1e4abf; --blue-mid:#3b6fe8; --blue-light:#60a5fa;
+    --bg:#f4f7ff; --white:#ffffff;
+    --gray-50:#f8faff; --gray-100:#f1f4fa; --gray-200:#e8edf5; --gray-400:#8a9ab8;
+    --gray-600:#5a6e8a; --gray-800:#1a2744;
+    --green:#22c55e; --green-bg:#f0fdf4; --green-border:#bbf7d0; --green-text:#14532d;
+    --amber:#f59e0b; --amber-bg:#fffbeb; --amber-border:#fde68a; --amber-text:#92400e;
+    --red:#ef4444; --red-bg:#fff1f2; --red-border:#fecaca; --red-text:#9f1239;
+    --orange:#f97316; --orange-bg:#fff7ed; --orange-border:#fed7aa; --orange-text:#9a3412;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--gray-800);min-height:100vh;}
+  nav{background:var(--navy);position:sticky;top:0;z-index:50;border-bottom:1px solid rgba(255,255,255,0.08);}
+  .nav-inner{max-width:1280px;margin:0 auto;padding:0 32px;height:60px;display:flex;align-items:center;justify-content:space-between;}
+  .logo{display:flex;align-items:center;gap:12px;}
+  .logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--blue-mid),var(--blue-light));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .logo-name{font-size:15px;font-weight:700;color:white;}
+  .logo-sub{font-size:10px;color:rgba(255,255,255,0.45);letter-spacing:0.8px;text-transform:uppercase;margin-top:1px;}
+  .nav-links{display:flex;gap:8px;align-items:center;}
+  .nav-link{padding:7px 16px;background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.8);border:1px solid rgba(255,255,255,0.15);border-radius:9px;font-size:12px;font-weight:500;text-decoration:none;cursor:pointer;transition:all 0.2s;}
+  .nav-link:hover{background:rgba(255,255,255,0.18);}
+  .nav-link.active{background:white;color:var(--navy);}
+  main{max-width:1280px;margin:0 auto;padding:32px;}
+  .tabs{display:flex;gap:4px;margin-bottom:28px;background:var(--white);border-radius:12px;padding:6px;border:1px solid var(--gray-200);width:fit-content;}
+  .tab{padding:10px 24px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--gray-400);font-family:'Inter',sans-serif;transition:all 0.2s;}
+  .tab.active{background:var(--navy);color:white;}
+  .card{background:var(--white);border-radius:16px;border:1px solid var(--gray-200);box-shadow:0 1px 4px rgba(13,34,87,0.06);}
+  .card-header{padding:14px 20px;border-bottom:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between;}
+  .card-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--gray-400);}
+  .input-field{width:100%;border:1.5px solid var(--gray-200);border-radius:10px;padding:9px 13px;font-size:13px;font-family:'Inter',sans-serif;color:var(--gray-800);background:var(--gray-50);outline:none;transition:border 0.2s;}
+  .input-field:focus{border-color:var(--blue-mid);background:white;box-shadow:0 0 0 3px rgba(59,111,232,0.10);}
+  .label-xs{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--gray-400);}
+  .btn-primary{background:linear-gradient(135deg,var(--navy),var(--blue));color:white;border:none;border-radius:10px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.2s;box-shadow:0 3px 10px rgba(13,34,87,0.2);}
+  .btn-primary:hover{transform:translateY(-1px);}
+  .btn-secondary{background:#f0f4ff;color:var(--blue);border:1.5px solid #c7d5ff;border-radius:10px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.2s;}
+  .btn-green{background:var(--green-bg);color:var(--green-text);border:1.5px solid var(--green-border);border-radius:10px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
+  .btn-red{background:var(--red-bg);color:var(--red-text);border:1.5px solid var(--red-border);border-radius:10px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
+  .btn-sm{padding:5px 12px;font-size:11px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .stat-card{background:var(--white);border-radius:16px;border:1px solid var(--gray-200);padding:18px 20px;}
+  .stat-val{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:500;}
+  .stat-label{font-size:11px;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.7px;margin-top:4px;}
+  .patient-card{border-radius:14px;border:1px solid var(--gray-200);padding:18px 20px;background:var(--white);margin-bottom:12px;position:relative;}
+  .patient-card.selected{border-color:var(--blue-mid);box-shadow:0 0 0 3px rgba(59,111,232,0.12);}
+  .streak-bar{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px;}
+  .streak-dot{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+  .streak-dot.clean{background:var(--green-bg);color:var(--green-text);border:1px solid var(--green-border);}
+  .streak-dot.used{background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-border);}
+  .streak-dot.empty{background:var(--gray-100);color:var(--gray-400);border:1px solid var(--gray-200);}
+  .risk-dial{width:120px;height:60px;position:relative;margin:0 auto;}
+  .risk-label{text-align:center;font-size:12px;font-weight:700;margin-top:6px;}
+  .progress-ring{transition:stroke-dashoffset 1s ease;}
+  .milestone-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;margin:4px;}
+  .alert-card{border-radius:14px;border:1px solid;padding:16px 20px;margin-bottom:12px;display:flex;align-items:center;gap:16px;}
+  .alert-card.expired{background:var(--red-bg);border-color:var(--red-border);}
+  .alert-card.warning{background:var(--amber-bg);border-color:var(--amber-border);}
+  .wa-btn{background:#25D366;color:white;border:none;border-radius:10px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;display:flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;}
+  .wa-btn:hover{background:#128C7E;}
+  .toast-container{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;}
+  .toast{background:var(--navy);color:white;border-radius:12px;padding:14px 18px;min-width:280px;box-shadow:0 8px 32px rgba(13,34,87,0.35);display:flex;align-items:flex-start;gap:12px;animation:toastIn 0.3s ease;}
+  @keyframes toastIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+  .toast-title{font-size:13px;font-weight:700;margin-bottom:2px;}
+  .toast-body{font-size:12px;color:rgba(255,255,255,0.7);}
+  .empty-state{text-align:center;padding:50px;color:var(--gray-400);}
+  .empty-icon{font-size:44px;margin-bottom:10px;opacity:0.4;}
+  @media(max-width:768px){.grid2,.grid3{grid-template-columns:1fr;}main{padding:16px;}.nav-inner{padding:0 16px;}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div class="logo">
+      <div class="logo-icon">🦷</div>
+      <div>
+        <div class="logo-name">OralSense</div>
+        <div class="logo-sub">Habit Tracker</div>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="http://127.0.0.1:5000" class="nav-link">🔬 New Scan</a>
+      <a href="http://127.0.0.1:5000/history" class="nav-link">📁 Records</a>
+      <a href="http://127.0.0.1:5000/reminders" class="nav-link">🔔 Reminders</a>
+      <span class="nav-link active">🌿 Habit Tracker</span>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('tracker',this)">🌿 Habit Quit Tracker</button>
+    <button class="tab" onclick="switchTab('alerts',this)">⚠️ Expired Follow-up Alerts</button>
+  </div>
+
+  <!-- HABIT TRACKER TAB -->
+  <div id="tab-tracker">
+    <div class="grid2" style="margin-bottom:24px;">
+
+      <!-- Add / Select Patient -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">➕ Register Patient for Habit Tracking</span>
+        </div>
+        <div style="padding:20px;display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <div class="label-xs" style="margin-bottom:6px;">Patient ID *</div>
+            <input id="hPid" type="text" placeholder="e.g. PT-0042" class="input-field">
+          </div>
+          <div>
+            <div class="label-xs" style="margin-bottom:6px;">Patient Name</div>
+            <input id="hName" type="text" placeholder="Full name" class="input-field">
+          </div>
+          <div>
+            <div class="label-xs" style="margin-bottom:6px;">Habit(s) to Track</div>
+            <select id="hHabit" class="input-field">
+              <option value="tobacco">🚬 Tobacco (smoking/chewing)</option>
+              <option value="areca">🌰 Areca Nut / Betel Quid</option>
+              <option value="both">🚬🌰 Both Tobacco & Areca Nut</option>
+              <option value="alcohol">🍶 Alcohol</option>
+            </select>
+          </div>
+          <div>
+            <div class="label-xs" style="margin-bottom:6px;">Quit Start Date</div>
+            <input id="hStart" type="date" class="input-field">
+          </div>
+          <div>
+            <div class="label-xs" style="margin-bottom:6px;">Current Risk Level</div>
+            <select id="hRisk" class="input-field">
+              <option value="high">🔴 High — OC</option>
+              <option value="medium">🟠 Medium — OPMD</option>
+              <option value="low">🟡 Low-Med — Variations</option>
+              <option value="normal">🟢 Normal</option>
+            </select>
+          </div>
+          <button class="btn-primary" onclick="addHabitPatient()" style="width:100%;">🌿 Start Tracking</button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="grid3">
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--navy);" id="htTotal">0</div>
+            <div class="stat-label">Patients Tracked</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--green);" id="htClean">0</div>
+            <div class="stat-label">30+ Days Clean</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--red);" id="htRelapse">0</div>
+            <div class="stat-label">Relapses Today</div>
+          </div>
+        </div>
+        <div class="card" style="padding:20px;">
+          <div class="label-xs" style="margin-bottom:14px;">🏆 Milestones Reached Today</div>
+          <div id="milestonesBox" style="display:flex;flex-wrap:wrap;gap:6px;">
+            <span style="font-size:12px;color:var(--gray-400);">No milestones yet — keep tracking!</span>
+          </div>
+          <div style="margin-top:16px;">
+            <div class="label-xs" style="margin-bottom:8px;">How Risk Score Drops When Clean</div>
+            <div style="font-size:12px;color:var(--gray-600);line-height:1.8;">
+              🟢 <strong>7 days clean</strong> — Risk score drops 5%<br>
+              🟢 <strong>14 days clean</strong> — Risk score drops 10%<br>
+              🟢 <strong>30 days clean</strong> — Risk score drops 20%<br>
+              🟢 <strong>60 days clean</strong> — Risk score drops 30%<br>
+              🟢 <strong>90 days clean</strong> — Risk score drops 40%
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Patient Habit Cards -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 All Tracked Patients</span>
+        <input type="text" id="htSearch" placeholder="🔍 Search…" class="input-field" style="width:180px;" oninput="renderHabitList()">
+      </div>
+      <div style="padding:16px 20px;" id="habitList">
+        <div class="empty-state">
+          <div class="empty-icon">🌿</div>
+          <p style="font-size:14px;font-weight:600;color:var(--gray-400);">No patients tracked yet</p>
+          <p style="font-size:12px;color:var(--gray-400);margin-top:4px;">Register a patient above to start their quit journey</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPIRED FOLLOW-UP TAB -->
+  <div id="tab-alerts" style="display:none;">
+    <div class="grid3" style="margin-bottom:24px;">
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--red);" id="expTotal">0</div>
+        <div class="stat-label">Expired (90+ days)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--amber);" id="expWarn">0</div>
+        <div class="stat-label">Warning (60–89 days)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--green);" id="expContacted">0</div>
+        <div class="stat-label">Contacted Today</div>
+      </div>
+    </div>
+
+    <!-- Add Referred Patient -->
+    <div class="card" style="margin-bottom:24px;">
+      <div class="card-header">
+        <span class="card-title">➕ Add Referred Patient to Watch List</span>
+      </div>
+      <div style="padding:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:end;">
+        <div>
+          <div class="label-xs" style="margin-bottom:6px;">Patient ID *</div>
+          <input id="aPid" type="text" placeholder="PT-0042" class="input-field">
+        </div>
+        <div>
+          <div class="label-xs" style="margin-bottom:6px;">Patient Name</div>
+          <input id="aName" type="text" placeholder="Full name" class="input-field">
+        </div>
+        <div>
+          <div class="label-xs" style="margin-bottom:6px;">Phone Number</div>
+          <input id="aPhone" type="text" placeholder="91XXXXXXXXXX" class="input-field">
+        </div>
+        <div>
+          <div class="label-xs" style="margin-bottom:6px;">Referral / Last Visit Date *</div>
+          <input id="aDate" type="date" class="input-field">
+        </div>
+        <div>
+          <div class="label-xs" style="margin-bottom:6px;">Risk Level</div>
+          <select id="aRisk" class="input-field">
+            <option value="high">🔴 High — OC</option>
+            <option value="medium">🟠 Medium — OPMD</option>
+            <option value="low">🟡 Low-Med</option>
+            <option value="normal">🟢 Normal</option>
+          </select>
+        </div>
+        <div>
+          <div class="label-xs" style="margin-bottom:6px;">Referred Hospital</div>
+          <input id="aHospital" type="text" placeholder="e.g. GH Chennai" class="input-field">
+        </div>
+        <div>
+          <div class="label-xs" style="margin-bottom:6px;">Doctor Name</div>
+          <input id="aDoctor" type="text" placeholder="Dr. Name" class="input-field">
+        </div>
+        <div>
+          <button class="btn-primary" onclick="addAlertPatient()" style="width:100%;margin-top:6px;">➕ Add to Watch List</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert List -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">⚠️ Patients Who Never Came Back</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-secondary btn-sm" onclick="setAlertFilter('all',this)" id="af-all" style="background:var(--navy);color:white;border-color:var(--navy);">All</button>
+          <button class="btn-secondary btn-sm" onclick="setAlertFilter('expired',this)" id="af-expired">🔴 90+ Days</button>
+          <button class="btn-secondary btn-sm" onclick="setAlertFilter('warning',this)" id="af-warning">🟡 60–89 Days</button>
+        </div>
+      </div>
+      <div style="padding:16px 20px;" id="alertList">
+        <div class="empty-state">
+          <div class="empty-icon">⚠️</div>
+          <p style="font-size:14px;font-weight:600;color:var(--gray-400);">No patients added yet</p>
+          <p style="font-size:12px;color:var(--gray-400);margin-top:4px;">Add referred patients above to track follow-up</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ── Storage Keys ──────────────────────────────────────────
+const HT_KEY = 'oralsense_habittracker_v1';
+const AL_KEY = 'oralsense_alertlist_v1';
+
+let habitPatients = [];
+let alertPatients = [];
+let alertFilter   = 'all';
+let contactedToday = 0;
+
+// ── Helpers ───────────────────────────────────────────────
+function today() { return new Date().toISOString().split('T')[0]; }
+function daysSince(dateStr) {
+  const now = new Date(); now.setHours(0,0,0,0);
+  const d   = new Date(dateStr); d.setHours(0,0,0,0);
+  return Math.round((now - d) / 86400000);
+}
+function formatDate(ds) {
+  return new Date(ds+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+}
+
+// ── Load / Save ───────────────────────────────────────────
+function load() {
+  try { habitPatients = JSON.parse(localStorage.getItem(HT_KEY)) || []; } catch { habitPatients=[]; }
+  try { alertPatients = JSON.parse(localStorage.getItem(AL_KEY)) || []; } catch { alertPatients=[]; }
+}
+function save() {
+  localStorage.setItem(HT_KEY, JSON.stringify(habitPatients));
+  localStorage.setItem(AL_KEY, JSON.stringify(alertPatients));
+}
+
+// ── Tab Switch ────────────────────────────────────────────
+function switchTab(tab, btn) {
+  document.getElementById('tab-tracker').style.display = tab==='tracker' ? 'block' : 'none';
+  document.getElementById('tab-alerts').style.display  = tab==='alerts'  ? 'block' : 'none';
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── Risk Drop Calculation ─────────────────────────────────
+const riskBase = { high:100, medium:70, low:45, normal:20 };
+function calcRiskDrop(streak) {
+  if (streak >= 90) return 40;
+  if (streak >= 60) return 30;
+  if (streak >= 30) return 20;
+  if (streak >= 14) return 10;
+  if (streak >= 7)  return 5;
+  return 0;
+}
+function getRiskColor(pct) {
+  if (pct >= 70) return '#ef4444';
+  if (pct >= 45) return '#f97316';
+  if (pct >= 25) return '#f59e0b';
+  return '#22c55e';
+}
+
+// ── Add Habit Patient ─────────────────────────────────────
+function addHabitPatient() {
+  const pid   = document.getElementById('hPid').value.trim();
+  const start = document.getElementById('hStart').value;
+  if (!pid || !start) { showToast('⚠️','Missing Info','Patient ID and Quit Start Date are required.'); return; }
+  if (habitPatients.find(p => p.pid === pid)) { showToast('⚠️','Already Added',`${pid} is already being tracked.`); return; }
+  habitPatients.push({
+    pid, name: document.getElementById('hName').value.trim() || pid,
+    habit: document.getElementById('hHabit').value,
+    risk:  document.getElementById('hRisk').value,
+    startDate: start,
+    log: {},
+    createdAt: today()
+  });
+  save(); renderAll();
+  ['hPid','hName','hStart'].forEach(id => document.getElementById(id).value='');
+  showToast('🌿','Tracking Started',`${pid}'s quit journey has begun!`);
+}
+
+// ── Log Today's Habit ─────────────────────────────────────
+function logDay(pid, status) {
+  const p = habitPatients.find(x => x.pid===pid); if (!p) return;
+  p.log[today()] = status; // 'clean' or 'used'
+  save(); renderHabitList(); renderStats();
+  const msg = status==='clean' ? '✅ Marked clean for today! Keep going!' : '📝 Logged. Encourage the patient to try again tomorrow.';
+  showToast(status==='clean'?'🌿':'📝', status==='clean'?'Clean Day!':'Relapse Logged', msg);
+}
+
+// ── Calculate Streak ──────────────────────────────────────
+function calcStreak(p) {
+  let streak = 0;
+  const d = new Date(); d.setHours(0,0,0,0);
+  while (true) {
+    const key = d.toISOString().split('T')[0];
+    if (p.log[key] === 'clean') { streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+
+function totalCleanDays(p) {
+  return Object.values(p.log).filter(v=>v==='clean').length;
+}
+
+// ── Render Habit List ─────────────────────────────────────
+function renderHabitList() {
+  const q   = (document.getElementById('htSearch')?.value||'').toLowerCase();
+  const box = document.getElementById('habitList');
+  let items = habitPatients.filter(p => !q || p.name.toLowerCase().includes(q) || p.pid.toLowerCase().includes(q));
+  if (!items.length) { box.innerHTML=`<div class="empty-state"><div class="empty-icon">🌿</div><p style="font-size:14px;font-weight:600;color:var(--gray-400);">No patients tracked yet</p></div>`; return; }
+
+  const habitLabel = { tobacco:'🚬 Tobacco', areca:'🌰 Areca Nut', both:'🚬🌰 Both', alcohol:'🍶 Alcohol' };
+
+  box.innerHTML = items.map(p => {
+    const streak    = calcStreak(p);
+    const cleanDays = totalCleanDays(p);
+    const drop      = calcRiskDrop(cleanDays);
+    const baseRisk  = riskBase[p.risk] || 50;
+    const currentRisk = Math.max(5, baseRisk - drop);
+    const riskColor = getRiskColor(currentRisk);
+    const todayLog  = p.log[today()];
+
+    // Last 30 days dots
+    const dots = [];
+    for (let i=29; i>=0; i--) {
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const key = d.toISOString().split('T')[0];
+      const val = p.log[key];
+      dots.push(`<div class="streak-dot ${val==='clean'?'clean':val==='used'?'used':'empty'}" title="${key}">${val==='clean'?'✓':val==='used'?'✗':''}</div>`);
+    }
+
+    // Milestones
+    const milestones = [];
+    if (cleanDays >= 7)  milestones.push('🥉 7 Days');
+    if (cleanDays >= 14) milestones.push('🥈 14 Days');
+    if (cleanDays >= 30) milestones.push('🥇 30 Days');
+    if (cleanDays >= 60) milestones.push('🏆 60 Days');
+    if (cleanDays >= 90) milestones.push('🌟 90 Days');
+
+    const riskColors2 = {high:'var(--red-text)',medium:'var(--orange-text)',low:'var(--amber-text)',normal:'var(--green-text)'};
+    const riskLabels  = {high:'OC — High',medium:'OPMD — Medium',low:'Variations',normal:'Normal'};
+
+    return `
+    <div class="patient-card">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:var(--gray-800);">${p.name}</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gray-400);">${p.pid} · ${habitLabel[p.habit]||p.habit} · Started ${formatDate(p.startDate)}</div>
+          <div style="font-size:11px;color:${riskColors2[p.risk]};font-weight:600;margin-top:2px;">Initial Risk: ${riskLabels[p.risk]||p.risk}</div>
+          ${milestones.length ? `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;">${milestones.map(m=>`<span style="background:#f0fdf4;color:#14532d;border:1px solid #bbf7d0;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;">${m}</span>`).join('')}</div>` : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;min-width:120px;">
+          <svg width="120" height="70" viewBox="0 0 120 70">
+            <path d="M10,65 A50,50,0,0,1,110,65" fill="none" stroke="#e8edf5" stroke-width="12" stroke-linecap="round"/>
+            <path d="M10,65 A50,50,0,0,1,110,65" fill="none" stroke="${riskColor}" stroke-width="12" stroke-linecap="round"
+              stroke-dasharray="157" stroke-dashoffset="${157 - (currentRisk/100)*157}" class="progress-ring"/>
+            <text x="60" y="58" text-anchor="middle" font-size="16" font-weight="700" fill="${riskColor}" font-family="JetBrains Mono,monospace">${currentRisk}%</text>
+          </svg>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:var(--gray-400);">Current Risk</div>
+          ${drop>0?`<div style="font-size:10px;color:var(--green-text);font-weight:600;">▼ ${drop}% from quitting</div>`:''}
+        </div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;gap:24px;flex-wrap:wrap;">
+        <div style="text-align:center;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--green);">${streak}</div>
+          <div style="font-size:10px;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.6px;">Current Streak</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--blue);">${cleanDays}</div>
+          <div style="font-size:10px;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.6px;">Total Clean Days</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--navy);">${Object.keys(p.log).length}</div>
+          <div style="font-size:10px;color:var(--gray-400);text-transform:uppercase;letter-spacing:0.6px;">Days Logged</div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
+          ${todayLog ? `<span style="padding:7px 14px;border-radius:10px;font-size:12px;font-weight:700;background:${todayLog==='clean'?'var(--green-bg)':'var(--red-bg)'};color:${todayLog==='clean'?'var(--green-text)':'var(--red-text)'};border:1.5px solid ${todayLog==='clean'?'var(--green-border)':'var(--red-border)'};">${todayLog==='clean'?'✅ Clean Today':'❌ Used Today'}</span>`
+          : `<button class="btn-green" onclick="logDay('${p.pid}','clean')">✅ Clean Today</button>
+             <button class="btn-red" onclick="logDay('${p.pid}','used')">❌ Used Today</button>`}
+          <button class="btn-secondary btn-sm" onclick="deleteHabit('${p.pid}')" style="color:var(--red-text);border-color:var(--red-border);">🗑</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div class="label-xs" style="margin-bottom:6px;">Last 30 Days</div>
+        <div class="streak-bar">${dots.join('')}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function deleteHabit(pid) {
+  if (!confirm('Remove this patient from habit tracking?')) return;
+  habitPatients = habitPatients.filter(p => p.pid !== pid);
+  save(); renderAll();
+}
+
+// ── Render Stats ──────────────────────────────────────────
+function renderStats() {
+  document.getElementById('htTotal').textContent   = habitPatients.length;
+  document.getElementById('htClean').textContent   = habitPatients.filter(p => totalCleanDays(p) >= 30).length;
+  document.getElementById('htRelapse').textContent = habitPatients.filter(p => p.log[today()] === 'used').length;
+
+  // Milestones today
+  const box = document.getElementById('milestonesBox');
+  const milestoneToday = habitPatients.filter(p => {
+    const cd = totalCleanDays(p);
+    return [7,14,30,60,90].includes(cd);
+  });
+  if (milestoneToday.length) {
+    box.innerHTML = milestoneToday.map(p => {
+      const cd = totalCleanDays(p);
+      const badge = cd>=90?'🌟 90 Days':cd>=60?'🏆 60 Days':cd>=30?'🥇 30 Days':cd>=14?'🥈 14 Days':'🥉 7 Days';
+      return `<span class="milestone-badge" style="background:var(--green-bg);color:var(--green-text);border:1px solid var(--green-border);">${badge} — ${p.name}</span>`;
+    }).join('');
+  } else {
+    box.innerHTML = '<span style="font-size:12px;color:var(--gray-400);">No milestones today — keep going!</span>';
+  }
+}
+
+// ── Add Alert Patient ─────────────────────────────────────
+function addAlertPatient() {
+  const pid  = document.getElementById('aPid').value.trim();
+  const date = document.getElementById('aDate').value;
+  if (!pid || !date) { showToast('⚠️','Missing Info','Patient ID and Referral Date are required.'); return; }
+  if (alertPatients.find(p => p.pid===pid)) { showToast('⚠️','Already Added',`${pid} is already on the watch list.`); return; }
+  alertPatients.push({
+    pid, name: document.getElementById('aName').value.trim() || pid,
+    phone:    document.getElementById('aPhone').value.trim(),
+    risk:     document.getElementById('aRisk').value,
+    referralDate: date,
+    hospital: document.getElementById('aHospital').value.trim(),
+    doctor:   document.getElementById('aDoctor').value.trim(),
+    contacted: false, contactedAt: null, dismissed: false
+  });
+  save(); renderAlertList(); renderAlertStats();
+  ['aPid','aName','aPhone','aHospital','aDoctor'].forEach(id=>document.getElementById(id).value='');
+  showToast('⚠️','Added to Watch List',`${pid} will be flagged if they don't return.`);
+}
+
+// ── WhatsApp Message ──────────────────────────────────────
+function buildWAMessage(p) {
+  const days = daysSince(p.referralDate);
+  const riskLabel = {high:'high risk (OC)',medium:'medium risk (OPMD)',low:'low-medium risk',normal:'normal'}[p.risk]||p.risk;
+  const msg = `Hello, this is OralSense Clinic. We are reaching out regarding ${p.name} (Patient ID: ${p.pid}) who was referred to ${p.hospital||'your hospital'} on ${formatDate(p.referralDate)} (${days} days ago) with ${riskLabel} oral findings. We have not received any follow-up record. Please advise the patient to attend their appointment at the earliest. For queries, contact us directly. Thank you.`;
+  return encodeURIComponent(msg);
+}
+
+function markContacted(pid) {
+  const p = alertPatients.find(x=>x.pid===pid); if (!p) return;
+  p.contacted = true; p.contactedAt = today();
+  contactedToday++; save(); renderAlertList(); renderAlertStats();
+  showToast('✅','Marked as Contacted',`${p.name} has been marked as contacted today.`);
+}
+
+function dismissAlert(pid) {
+  if (!confirm('Dismiss this alert? (Patient returned or no longer applicable)')) return;
+  alertPatients = alertPatients.filter(p=>p.pid!==pid);
+  save(); renderAlertList(); renderAlertStats();
+}
+
+// ── Render Alert List ─────────────────────────────────────
+function setAlertFilter(f, btn) {
+  alertFilter = f;
+  document.querySelectorAll('[id^="af-"]').forEach(b=>{b.style.background='';b.style.color='';b.style.borderColor='';});
+  btn.style.background='var(--navy)'; btn.style.color='white'; btn.style.borderColor='var(--navy)';
+  renderAlertList();
+}
+
+function renderAlertList() {
+  const box = document.getElementById('alertList');
+  const riskColors = {high:'var(--red-text)',medium:'var(--orange-text)',low:'var(--amber-text)',normal:'var(--green-text)'};
+  const riskLabels = {high:'OC — High',medium:'OPMD — Med',low:'Variations',normal:'Normal'};
+
+  let items = alertPatients.map((p,i)=>({...p,_idx:i}));
+  items = items.filter(p => {
+    const d = daysSince(p.referralDate);
+    if (alertFilter==='expired') return d >= 90;
+    if (alertFilter==='warning') return d >= 60 && d < 90;
+    return true;
+  });
+  items.sort((a,b) => daysSince(b.referralDate) - daysSince(a.referralDate));
+
+  if (!items.length) { box.innerHTML=`<div class="empty-state"><div class="empty-icon">⚠️</div><p style="font-size:14px;font-weight:600;color:var(--gray-400);">No patients in this category</p></div>`; return; }
+
+  box.innerHTML = items.map(p => {
+    const days    = daysSince(p.referralDate);
+    const expired = days >= 90;
+    const cls     = expired ? 'expired' : 'warning';
+    const waMsg   = buildWAMessage(p);
+    const waLink  = p.phone ? `https://wa.me/${p.phone.replace(/\D/g,'')}?text=${waMsg}` : `https://wa.me/?text=${waMsg}`;
+
+    return `
+    <div class="alert-card ${cls}">
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+          <span style="font-size:15px;font-weight:700;color:var(--gray-800);">${p.name}</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gray-400);">${p.pid}</span>
+          <span style="font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;background:${expired?'var(--red-bg)':'var(--amber-bg)'};color:${expired?'var(--red-text)':'var(--amber-text)'};border:1px solid ${expired?'var(--red-border)':'var(--amber-border)'};">${expired?'🔴':'🟡'} ${days} days since referral</span>
+          <span style="font-size:11px;font-weight:600;color:${riskColors[p.risk]||''};">${riskLabels[p.risk]||p.risk}</span>
+        </div>
+        <div style="font-size:12px;color:var(--gray-600);">
+          Referred ${formatDate(p.referralDate)}${p.hospital?' → '+p.hospital:''}${p.doctor?' · '+p.doctor:''}
+        </div>
+        ${p.contacted?`<div style="font-size:11px;color:var(--green-text);font-weight:600;margin-top:4px;">✅ Contacted on ${p.contactedAt||''}</div>`:''}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;flex-shrink:0;">
+        <a class="wa-btn" href="${waLink}" target="_blank" onclick="markContacted('${p.pid}')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.139.563 4.144 1.543 5.877L.057 23.925l6.195-1.624A11.96 11.96 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.891 0-3.667-.5-5.207-1.378l-.373-.222-3.878 1.017 1.035-3.785-.243-.388A9.96 9.96 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
+          WhatsApp
+        </a>
+        ${!p.contacted?`<button class="btn-secondary btn-sm" onclick="markContacted('${p.pid}')">✅ Mark Contacted</button>`:''}
+        <button class="btn-secondary btn-sm" onclick="dismissAlert('${p.pid}')" style="color:var(--gray-400);">✓ Dismiss</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAlertStats() {
+  document.getElementById('expTotal').textContent    = alertPatients.filter(p=>daysSince(p.referralDate)>=90).length;
+  document.getElementById('expWarn').textContent     = alertPatients.filter(p=>{const d=daysSince(p.referralDate);return d>=60&&d<90;}).length;
+  document.getElementById('expContacted').textContent = alertPatients.filter(p=>p.contactedAt===today()).length;
+}
+
+function renderAll() {
+  renderStats(); renderHabitList(); renderAlertList(); renderAlertStats();
+}
+
+// ── Toast ─────────────────────────────────────────────────
+function showToast(icon, title, body, duration=4000) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div'); t.className='toast';
+  t.innerHTML=`<div style="font-size:20px;">${icon}</div><div style="flex:1;"><div class="toast-title">${title}</div><div class="toast-body">${body}</div></div><button onclick="this.parentElement.remove()" style="background:none;border:none;color:rgba(255,255,255,0.5);cursor:pointer;font-size:16px;margin-left:8px;">✕</button>`;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(), duration);
+}
+
+// ── Init ──────────────────────────────────────────────────
+document.getElementById('hStart').value = today();
+document.getElementById('aDate').value  = today();
+load(); renderAll();
+</script>
+</body>
+</html>
